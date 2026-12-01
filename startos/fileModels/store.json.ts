@@ -1,4 +1,4 @@
-import { FileHelper, z } from '@start9labs/start-sdk'
+import { FileHelper, smtpShape, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 import {
   defaultConsumeLocation,
@@ -25,6 +25,7 @@ const shape = z.looseObject({
     .catch('local'),
   storageFilebrowserSubfolder: z.string().catch(defaultStorageSubfolder),
   storageNextexplorerLocation: z.string().catch(defaultStorageLocation),
+  smtp: smtpShape,
 })
 
 export const storeJson = FileHelper.json(

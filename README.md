@@ -71,10 +71,10 @@ One volume, mounted four times at four different subpaths, plus up to two mounts
 
 **The NextExplorer mounts work the same way while the consume folder or document store points there**: only the chosen paths are mounted, at `/mnt/nextexplorer/<path>`, and `PAPERLESS_CONSUMPTION_DIR` and `PAPERLESS_MEDIA_ROOT` point at them. NextExplorer also serves its volume as uid 1000.
 
-| Path         | Written by  | Holds                                                                                      |
-| ------------ | ----------- | ------------------------------------------------------------------------------------------ |
-| `db.sqlite3` | Paperless   | Documents' metadata, tags, users                                                           |
-| `store.json` | The package | The admin password, the secret key, consume settings, document storage and filename format |
+| Path         | Written by  | Holds                                                                                            |
+| ------------ | ----------- | ------------------------------------------------------------------------------------------------ |
+| `db.sqlite3` | Paperless   | Documents' metadata, tags, users                                                                 |
+| `store.json` | The package | The admin password, the secret key, consume settings, document storage, filename format and SMTP |
 
 **Documents are files, and their metadata is a database.** Both are on this volume by default; external document storage moves only the media files to the hub. Neither is much use without the other.
 
@@ -92,6 +92,7 @@ One model, holding generated credentials and package settings.
 - **The consume options** — `consumeRecursive` and `consumeSubdirsAsTags`, both off by default.
 - **Document storage** — `storageSource`, `storageFilebrowserSubfolder` and `storageNextexplorerLocation`, defaulting to local storage. Read reactively by the daemon and dependency declarations.
 - **The filename format** — `filenameFormat`, empty by default. When set, it is passed to Paperless as `PAPERLESS_FILENAME_FORMAT`; when empty the variable is not set and documents keep numbered names.
+- **Outgoing email** — `smtp`, the SDK's standard SMTP selection (`disabled`, `system` or `custom`), disabled by default. Read reactively by the daemon.
 
 Everything else Paperless needs is **passed as environment**, and two of those values are computed rather than fixed: the allowed CORS origins and the CSRF trusted origins are built from the interface's **current addresses**. StartOS terminates TLS in front of the application, so without those the browser's origin would not match what Django expects and **logins would be rejected as CSRF failures** — which presents as a wrong password rather than a proxy problem.
 
@@ -140,7 +141,7 @@ After that, the `critical` task asks for the admin password. Once set, the servi
 
 ## Actions
 
-Five actions.
+Six actions.
 
 ### Set Admin Password
 
@@ -188,6 +189,16 @@ Sets the template Paperless uses to name and arrange stored documents. The form 
 - **The store is written only after the rename succeeds**, including checking the upstream handler's warnings: Paperless logs per-document move failures without failing `document_renamer` itself. A failed run leaves the previous format recorded. A run that fails partway may already have moved some documents, whose database records moved with them; run the action again to finish, and Check Document Integrity to verify.
 - **Storage paths set inside Paperless take precedence** over this format for the documents they are assigned to. Documents without a correspondent land in a `none` folder and move out when one is assigned.
 - **Back up first** — the action warns before running.
+
+### Configure SMTP
+
+Sets the server Paperless sends mail through — workflow Email actions, emailing documents from the UI, and password-reset and account emails — using the SDK's standard form: Disabled (the default), System (the StartOS system SMTP, with an optional custom From address), or Custom.
+
+- **What it changes:** `smtp` in the store. The daemon turns it into `PAPERLESS_EMAIL_HOST`, `_PORT`, `_FROM`, `_HOST_USER`, `_HOST_PASSWORD`, and `PAPERLESS_EMAIL_USE_SSL` for TLS or `PAPERLESS_EMAIL_USE_TLS` for STARTTLS. Disabled sets none of them, and Paperless's mail features then fail to send.
+- **Cost:** a restart. **System** also follows the StartOS system SMTP: changing it there restarts Paperless with the new settings, and while StartOS has none set, Paperless runs as if Disabled.
+- **Runnable at any status.**
+- **Fetching mail is separate.** Mail accounts that Paperless consumes from are configured in its own **Settings → Mail**; this action only sends.
+- **Email verification turns on with it.** Once a server is set, Paperless's account email verification defaults to `optional`, as upstream ships it.
 
 ### Check Document Integrity
 
@@ -272,7 +283,7 @@ dependency_mounts:
   filebrowser/data/<subfolder>: /mnt/filebrowser/<subfolder> # read-write, per folder, only while consumeSource or storageSource is filebrowser
   nextexplorer/data/<location>: /mnt/nextexplorer/<location> # read-write, per folder, only while consumeSource or storageSource is nextexplorer
 file_models:
-  - store.json # credentials, consume source/path/options, storage source/path, filenameFormat
+  - store.json # credentials, consume source/path/options, storage source/path, filenameFormat, smtp
 startos_managed_env_vars:
   - PAPERLESS_REDIS
   - PAPERLESS_PORT
@@ -287,6 +298,8 @@ startos_managed_env_vars:
   - PAPERLESS_CONSUMER_RECURSIVE # only while consumeRecursive is true
   - PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS # only while both consume options are true
   - PAPERLESS_FILENAME_FORMAT # only while filenameFormat is non-empty
+  - PAPERLESS_EMAIL_HOST / _PORT / _FROM / _HOST_USER / _HOST_PASSWORD # only while smtp is system or custom
+  - PAPERLESS_EMAIL_USE_SSL | PAPERLESS_EMAIL_USE_TLS # TLS -> USE_SSL, STARTTLS -> USE_TLS
   - USERMAP_UID
   - USERMAP_GID
 dependencies:
@@ -299,6 +312,7 @@ actions:
   - set-consume-folder # writes the store; the daemon re-mounts and restarts
   - set-document-storage # only-stopped; moves the media root to the selected folder
   - set-filename-format # only-stopped; renames stored documents via document_renamer, then writes the store
+  - manage-smtp # writes the store; the daemon restarts with PAPERLESS_EMAIL_* set
   - check-integrity # only-stopped; read-only document_sanity_checker
 tasks:
   - { action: set-admin-password, severity: critical } # reactive

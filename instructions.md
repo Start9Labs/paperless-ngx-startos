@@ -35,6 +35,10 @@ By default Paperless-ngx keeps its documents on its own volume, and its backup i
 - Use a folder nobody else writes to: anyone who can reach it can rename or delete files out from under Paperless-ngx. Leave `documents/thumbnails` and `media.lock` alone.
 - To see them in Nextcloud, attach that folder through Nextcloud's External Storage action. For a separate set per user, create storage paths in Paperless-ngx (for example `personal/...` and `business/...`) and assign documents to them; the hub folder shows both trees to everyone who can open it.
 
+## Sending email
+
+Paperless-ngx sends email for workflow **Email** actions (for example, a reminder before a document's expiration date), for emailing documents from the UI, and for password resets. To turn it on, run **Configure SMTP** and choose **System** to use the SMTP server set in StartOS, or **Custom** to enter your own. Paperless-ngx restarts to apply it. Choose **Disabled** to turn sending off again.
+
 ## Checking your documents
 
 With the service stopped, run **Check Document Integrity** to see whether any document is missing its file or has a damaged one. It is worth running after restoring a backup.

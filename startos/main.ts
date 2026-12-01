@@ -34,6 +34,7 @@ export function paperlessDaemons(
     consumeRecursive,
     consumeSubdirsAsTags,
     filenameFormat,
+    emailEnv,
   }: {
     secretKey: string
     trustedOrigins: string
@@ -42,6 +43,7 @@ export function paperlessDaemons(
     consumeRecursive: boolean
     consumeSubdirsAsTags: boolean
     filenameFormat: string
+    emailEnv: Record<string, string>
   },
 ) {
   return sdk.Daemons.of(effects)
@@ -105,6 +107,7 @@ export function paperlessDaemons(
           ...(filenameFormat
             ? { PAPERLESS_FILENAME_FORMAT: filenameFormat }
             : {}),
+          ...emailEnv,
           USERMAP_UID: '1000',
           USERMAP_GID: '1000',
         },
@@ -132,13 +135,43 @@ export const main = sdk.setupMain(async ({ effects }) => {
       consumeRecursive: s.consumeRecursive,
       consumeSubdirsAsTags: s.consumeSubdirsAsTags,
       filenameFormat: s.filenameFormat,
+      smtp: s.smtp,
     }))
     .const(effects)
   if (!options?.secretKey) {
     throw new Error('store.json is missing the generated secret key')
   }
+  const { smtp, ...rest } = options
+  let mail: T.SmtpValue | null = null
+  if (smtp.selection === 'system') {
+    mail = await sdk.getSystemSmtp(effects).const()
+    if (mail && smtp.value.customFrom) mail.from = smtp.value.customFrom
+  } else if (smtp.selection === 'custom') {
+    const { host, from, username, password, security } =
+      smtp.value.provider.value
+    mail = {
+      host,
+      from,
+      username,
+      password,
+      port: Number(security.value.port),
+      security: security.selection,
+    }
+  }
   return paperlessDaemons(effects, {
-    ...options,
+    ...rest,
+    emailEnv: mail
+      ? {
+          PAPERLESS_EMAIL_HOST: mail.host,
+          PAPERLESS_EMAIL_PORT: String(mail.port),
+          PAPERLESS_EMAIL_FROM: mail.from,
+          PAPERLESS_EMAIL_HOST_USER: mail.username,
+          PAPERLESS_EMAIL_HOST_PASSWORD: mail.password ?? '',
+          ...(mail.security === 'tls'
+            ? { PAPERLESS_EMAIL_USE_SSL: 'true' }
+            : { PAPERLESS_EMAIL_USE_TLS: 'true' }),
+        }
+      : {},
     trustedOrigins: (
       await sdk.host.getOwn(effects, uiHostId, uiUrls).const()
     ).join(','),

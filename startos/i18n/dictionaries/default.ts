@@ -92,6 +92,10 @@ const dict = {
   'Document storage updated and existing documents moved.': 73,
   'The new document folder cannot be inside the current one, or contain it.': 74,
   'The new document folder already holds documents, and so does the current one. Choose an empty folder.': 75,
+
+  // actions/manageSmtp.ts
+  'Configure SMTP': 76,
+  'Set the server Paperless-ngx sends email through: workflow Email actions, emailing documents, and password resets.': 77,
 } as const
 
 /**

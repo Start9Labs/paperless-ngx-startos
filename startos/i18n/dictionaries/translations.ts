@@ -78,6 +78,8 @@ export default {
     73: 'Almacenamiento de documentos actualizado y documentos existentes movidos.',
     74: 'La nueva carpeta de documentos no puede estar dentro de la actual ni contenerla.',
     75: 'La nueva carpeta de documentos ya contiene documentos, igual que la actual. Elige una carpeta vacía.',
+    76: 'Configurar SMTP',
+    77: 'Establece el servidor a través del cual Paperless-ngx envía correo: acciones de correo de los flujos de trabajo, envío de documentos por correo y restablecimiento de contraseñas.',
   },
   de_DE: {
     0: 'Aufgaben-Broker',
@@ -156,6 +158,8 @@ export default {
     73: 'Dokumentenspeicher aktualisiert und vorhandene Dokumente verschoben.',
     74: 'Der neue Dokumentenordner darf nicht im aktuellen liegen oder ihn enthalten.',
     75: 'Der neue Dokumentenordner enthält bereits Dokumente, ebenso wie der aktuelle. Wählen Sie einen leeren Ordner.',
+    76: 'SMTP konfigurieren',
+    77: 'Legt den Server fest, über den Paperless-ngx E-Mails versendet: E-Mail-Aktionen in Workflows, Versand von Dokumenten per E-Mail und Passwort-Zurücksetzungen.',
   },
   pl_PL: {
     0: 'Broker zadań',
@@ -234,6 +238,8 @@ export default {
     73: 'Zaktualizowano przechowywanie dokumentów i przeniesiono istniejące dokumenty.',
     74: 'Nowy folder dokumentów nie może znajdować się w obecnym ani go zawierać.',
     75: 'Nowy folder dokumentów zawiera już dokumenty, podobnie jak obecny. Wybierz pusty folder.',
+    76: 'Skonfiguruj SMTP',
+    77: 'Ustaw serwer, przez który Paperless-ngx wysyła e-maile: akcje e-mail w przepływach pracy, wysyłanie dokumentów e-mailem i resetowanie haseł.',
   },
   fr_FR: {
     0: 'File de tâches',
@@ -312,5 +318,7 @@ export default {
     73: 'Stockage des documents mis à jour et documents existants déplacés.',
     74: 'Le nouveau dossier de documents ne peut pas se trouver dans le dossier actuel ni le contenir.',
     75: 'Le nouveau dossier de documents contient déjà des documents, tout comme le dossier actuel. Choisissez un dossier vide.',
+    76: 'Configurer SMTP',
+    77: 'Définit le serveur par lequel Paperless-ngx envoie les e-mails : actions E-mail des workflows, envoi de documents par e-mail et réinitialisation des mots de passe.',
   },
 } satisfies Record<string, LangDict>
