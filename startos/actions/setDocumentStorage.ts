@@ -11,6 +11,7 @@ import {
   cleanFolder,
   consumeFolderOf,
   defaultStorageLocation,
+  ensureFolderScript,
   defaultStorageSubfolder,
   fallbackStorageSubfolder,
   foldersOverlap,
@@ -20,6 +21,10 @@ import {
   locationOf,
   mediaFolderOf,
   mediaRoot,
+  resolveFolder,
+  SavedFolder,
+  volumeSelect,
+  volumeSubfolder,
 } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
@@ -29,12 +34,13 @@ function inputSpec(
   source: StoreShape['storageSource'],
   subfolder: string | null,
   location: string,
+  volumeFolder: string,
 ) {
   return InputSpec.of({
     source: Value.union({
       name: i18n('Document Storage'),
       description: i18n(
-        'Where Paperless-ngx keeps its documents: originals, archive copies and thumbnails. The database always stays local.\n- Local (default): on the Paperless-ngx volume, included in its backup.\n- FileBrowser Quantum: a folder in FileBrowser Quantum, so you can browse the documents there. Install FileBrowser Quantum before moving existing documents to it.\n- NextExplorer: a location in NextExplorer, so you can browse the documents there. NextExplorer must be installed.',
+        'Where Paperless-ngx keeps its documents: originals, archive copies and thumbnails. The database always stays local.\n- Local (default): on the Paperless-ngx volume, included in its backup.\n- FileBrowser Quantum: a folder in FileBrowser Quantum, so you can browse the documents there. Install FileBrowser Quantum before moving existing documents to it.\n- NextExplorer: a location in NextExplorer, so you can browse the documents there. NextExplorer must be installed.\n- Shared volume: a folder on a StartOS shared volume that Paperless-ngx has read/write access to, such as an external drive. Not included in the Paperless-ngx backup.',
       ),
       default: source,
       variants: Variants.of({
@@ -78,6 +84,23 @@ function inputSpec(
             }),
           }),
         },
+        volume: {
+          name: i18n('Shared volume'),
+          spec: InputSpec.of({
+            volume: volumeSelect(
+              i18n(
+                'The shared volume to keep the documents on. Only volumes Paperless-ngx has read/write access to can be chosen.',
+              ),
+              () => storeJson.read((s) => s.storageVolumeId).once(),
+            ),
+            subfolder: volumeSubfolder(
+              i18n(
+                'Folder on the shared volume that holds the documents. Created automatically. Use a folder no one else writes to.',
+              ),
+              volumeFolder,
+            ),
+          }),
+        },
       }),
     }),
   })
@@ -89,10 +112,10 @@ export const setDocumentStorage = sdk.Action.withInput(
   async () => ({
     name: i18n('Set Document Storage'),
     description: i18n(
-      'Choose where Paperless-ngx keeps its documents: on its own volume, or in a folder in FileBrowser Quantum or NextExplorer where you can browse them.',
+      'Choose where Paperless-ngx keeps its documents: on its own volume, in a folder in FileBrowser Quantum or NextExplorer where you can browse them, or on a shared volume.',
     ),
     warning: i18n(
-      'Existing documents are moved to the new folder. This needs room for a second copy while it runs and can take a while on a large library. Documents kept outside Paperless-ngx are not in its backup: they are backed up with FileBrowser Quantum or NextExplorer, and a restore needs both from around the same time. Uninstalling or wiping that service deletes your documents, so review its dependents before you uninstall.',
+      'Existing documents are moved to the new folder. This needs room for a second copy while it runs and can take a while on a large library. Documents kept outside Paperless-ngx are not in its backup: they are backed up with FileBrowser Quantum, NextExplorer or the shared volume, and a restore needs both from around the same time. Uninstalling or wiping that service, or deleting the shared volume, deletes your documents.',
     ),
     allowedStatuses: 'only-stopped',
     group: null,
@@ -121,27 +144,37 @@ export const setDocumentStorage = sdk.Action.withInput(
       store?.storageSource === 'nextexplorer'
         ? store.storageNextexplorerLocation
         : defaultStorageLocation
-    return inputSpec(source, subfolder, location)
+    const volumeFolder =
+      store?.storageVolumeSubfolder ?? defaultStorageSubfolder
+    return inputSpec(source, subfolder, location, volumeFolder)
   },
 
   async () => null,
 
   async ({ effects, input }) => {
     const store = await storeJson.read().once()
+    const grants = await sdk.getSharedVolumes(effects).once()
     const consumeFolder = store ? consumeFolderOf(store) : null
-    const from = store ? mediaFolderOf(store) : null
-    const to: HubFolder =
-      input.source.selection === 'nextexplorer'
+    const from = resolveFolder(store ? mediaFolderOf(store) : null, grants)
+    const chosen: SavedFolder =
+      input.source.selection === 'volume'
         ? {
-            source: 'nextexplorer',
-            location: cleanFolder(input.source.value.location),
+            source: 'volume',
+            volumeId: input.source.value.volume,
+            subfolder: cleanFolder(input.source.value.subfolder),
           }
-        : input.source.selection === 'filebrowser'
+        : input.source.selection === 'nextexplorer'
           ? {
-              source: 'filebrowser',
-              subfolder: cleanFolder(input.source.value.subfolder),
+              source: 'nextexplorer',
+              location: cleanFolder(input.source.value.location),
             }
-          : null
+          : input.source.selection === 'filebrowser'
+            ? {
+                source: 'filebrowser',
+                subfolder: cleanFolder(input.source.value.subfolder),
+              }
+            : null
+    const to = resolveFolder(chosen, grants)
     assertSeparateHubFolders(consumeFolder, to)
     const unchanged = mediaRoot(from) === mediaRoot(to)
     if (!unchanged && foldersOverlap(from, to)) {
@@ -160,6 +193,12 @@ export const setDocumentStorage = sdk.Action.withInput(
           : {}),
         ...(to?.source === 'nextexplorer'
           ? { storageNextexplorerLocation: to.location }
+          : {}),
+        ...(to?.source === 'volume'
+          ? {
+              storageVolumeId: to.volumeId,
+              storageVolumeSubfolder: to.subfolder,
+            }
           : {}),
       })
 
@@ -207,7 +246,8 @@ const copyScript = `${mediaEntriesFn}
 src=$1 dst=$2
 dst_entries=$(media_entries "$dst") || exit 1
 [ -z "$dst_entries" ] || { echo occupied; exit 0; }
-cp -a "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
+cp -R --preserve=timestamps "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
+chown -R 1000:1000 "$dst" 2>/dev/null || true
 `
 
 // Copies the media root, records the new location, then empties the old root,
@@ -235,7 +275,14 @@ async function moveMediaRoot(
       if (to?.source === 'filebrowser') {
         await requireFilebrowserCopyTarget(effects)
       }
-      if (to) await sub.mount(hubFolderMounts(to))
+      const mounted =
+        to?.source === 'volume' &&
+        from?.source === 'volume' &&
+        from.volumeId === to.volumeId
+      if (to && !mounted) await sub.mount(hubFolderMounts(to))
+      if (to?.source === 'volume') {
+        await sub.execFail(['sh', '-c', ensureFolderScript, 'sh', dst])
+      }
       const copy = await sub.execFail(
         ['sh', '-c', copyScript, 'sh', src, dst],
         { timeout: null },

@@ -6,6 +6,7 @@ import {
   hubMounts,
   mediaEnv,
   mediaFolderOf,
+  resolveFolder,
   srcDir,
 } from '../utils'
 
@@ -47,7 +48,10 @@ export const checkIntegrity = sdk.Action.withoutInput(
 
   async ({ effects }) => {
     const secretKey = (await storeJson.read((s) => s.secretKey).once()) ?? ''
-    const mediaFolder = await storeJson.read(mediaFolderOf).once()
+    const mediaFolder = resolveFolder(
+      await storeJson.read(mediaFolderOf).once(),
+      await sdk.getSharedVolumes(effects).once(),
+    )
     let output = ''
     let exitCode: number | null = null
 

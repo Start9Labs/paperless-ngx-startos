@@ -6,6 +6,7 @@ import {
   hubMounts,
   mediaEnv,
   mediaFolderOf,
+  resolveFolder,
   redisPort,
   srcDir,
 } from '../utils'
@@ -153,7 +154,10 @@ export const setFilenameFormat = sdk.Action.withInput(
         ? (input.layout.value.format?.trim() ?? '')
         : presets[input.layout.selection]
     const secretKey = (await storeJson.read((s) => s.secretKey).once()) ?? ''
-    const mediaFolder = await storeJson.read(mediaFolderOf).once()
+    const mediaFolder = resolveFolder(
+      await storeJson.read(mediaFolderOf).once(),
+      await sdk.getSharedVolumes(effects).once(),
+    )
 
     // document_renamer needs Redis, which is down while the service is stopped.
     await sdk.SubContainer.withTemp(

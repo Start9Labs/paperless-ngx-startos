@@ -18,3 +18,5 @@ This package wraps the official [Paperless-ngx](https://github.com/paperless-ngx
 
 - Bump the `IMAGE` build arg in `startos/manifest/index.ts` to `ghcr.io/paperless-ngx/paperless-ngx:<new version>` (drop the leading `v` from the release tag).
 - Review the [upstream changelog](https://docs.paperless-ngx.com/changelog/) for new or renamed environment variables that affect `startos/main.ts`.
+- Check that Paperless-ngx still records document files relative to its media root (`Document.filename` and `archive_filename` in `src/documents/models.py`). Following a shared volume's rename, and moving the document store, rely on it.
+- Check that `document_exporter` still takes the flags Export Documents passes (`--no-progress-bar`, `--delete`).
