@@ -12,6 +12,7 @@ import {
   mediaEnv,
   mediaFolderOf,
   redisPort,
+  settingsEnvOf,
   uiPort,
 } from './utils'
 
@@ -35,6 +36,7 @@ export function paperlessDaemons(
     consumeSubdirsAsTags,
     filenameFormat,
     emailEnv,
+    settingsEnv,
   }: {
     secretKey: string
     trustedOrigins: string
@@ -44,6 +46,7 @@ export function paperlessDaemons(
     consumeSubdirsAsTags: boolean
     filenameFormat: string
     emailEnv: Record<string, string>
+    settingsEnv: Record<string, string>
   },
 ) {
   return sdk.Daemons.of(effects)
@@ -94,8 +97,6 @@ export function paperlessDaemons(
           PAPERLESS_ALLOWED_HOSTS: '*',
           PAPERLESS_CORS_ALLOWED_HOSTS: trustedOrigins,
           PAPERLESS_CSRF_TRUSTED_ORIGINS: trustedOrigins,
-          PAPERLESS_TIME_ZONE: 'UTC',
-          PAPERLESS_OCR_LANGUAGE: 'eng',
           PAPERLESS_CONSUMPTION_DIR: consumeFolder
             ? hubPath(consumeFolder)
             : consumeMountpoint,
@@ -108,6 +109,7 @@ export function paperlessDaemons(
             ? { PAPERLESS_FILENAME_FORMAT: filenameFormat }
             : {}),
           ...emailEnv,
+          ...settingsEnv,
           USERMAP_UID: '1000',
           USERMAP_GID: '1000',
         },
@@ -136,6 +138,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       consumeSubdirsAsTags: s.consumeSubdirsAsTags,
       filenameFormat: s.filenameFormat,
       smtp: s.smtp,
+      settingsEnv: settingsEnvOf(s),
     }))
     .const(effects)
   if (!options?.secretKey) {

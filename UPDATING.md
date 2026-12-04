@@ -18,3 +18,9 @@ This package wraps the official [Paperless-ngx](https://github.com/paperless-ngx
 
 - Bump the `IMAGE` build arg in `startos/manifest/index.ts` to `ghcr.io/paperless-ngx/paperless-ngx:<new version>` (drop the leading `v` from the release tag).
 - Review the [upstream changelog](https://docs.paperless-ngx.com/changelog/) for new or renamed environment variables that affect `startos/main.ts`.
+- Check that `startos/timeZones.ts` still matches the image's `zone.tab`, and update it if a zone was added, renamed or removed. A stored zone the list no longer holds falls back to UTC.
+
+  ```sh
+  docker run --rm --entrypoint sh ghcr.io/paperless-ngx/paperless-ngx:<new version> \
+    -c "grep -v '^#' /usr/share/zoneinfo/zone.tab | cut -f3 | sort"
+  ```

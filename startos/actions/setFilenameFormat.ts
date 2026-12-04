@@ -125,7 +125,7 @@ export const setFilenameFormat = sdk.Action.withInput(
       'Paperless-ngx renames every stored document to match the new format. This can take a while on a large library, so back up first.',
     ),
     allowedStatuses: 'only-stopped',
-    group: null,
+    group: i18n('Configuration'),
     visibility: 'enabled',
   }),
 

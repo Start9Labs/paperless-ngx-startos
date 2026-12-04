@@ -100,6 +100,51 @@ const dict = {
   // actions/manageSmtp.ts
   'Configure SMTP': 76,
   'Set the server Paperless-ngx sends email through: workflow Email actions, emailing documents, and password resets.': 77,
+
+  // actions/setConsumeFolder.ts
+  'Polling Interval': 82,
+  'How often to scan the consume folder for new files. 0, the default, notices new files instantly. Set a value such as 30 only if files placed in the consume folder are not picked up.': 83,
+  seconds: 84,
+
+  // action groups
+  Configuration: 85,
+  Maintenance: 86,
+
+  // actions/setProcessing.ts
+  'Processing & Schedules': 87,
+  'Set the OCR languages, time zone and date order Paperless-ngx reads documents with, and when it fetches mail and updates its AI index.': 88,
+  'OCR & Localization': 89,
+  'Primary OCR Language': 90,
+  'The language most of your documents are written in. Search and automatic matching use it too, and changing it rebuilds the search index on the next start. An OCR language set on the Configuration page in Paperless-ngx takes precedence for OCR.': 91,
+  'Additional OCR Languages': 92,
+  'Other languages your documents use. Each one makes OCR slower. These are the languages the Paperless-ngx image includes.': 93,
+  English: 94,
+  German: 95,
+  French: 96,
+  Italian: 97,
+  Spanish: 98,
+  'Time Zone': 99,
+  'The time zone Paperless-ngx shows times in and runs its scheduled tasks by. Choose a region, then a city.': 100,
+  'Unknown time zone: ${timeZone}': 102,
+  'Date Order': 103,
+  'The order of day, month and year in dates printed on your documents, used to read their created date: 09/07/2019 is 9 July with Day first and 7 September with Month first.': 104,
+  'Day / Month / Year (default)': 105,
+  'Month / Day / Year': 106,
+  'Year / Month / Day': 107,
+  'Scheduled Tasks': 108,
+  'Mail Fetch': 109,
+  'When Paperless-ngx checks the mail accounts set up in its web interface for documents. Disable it if you have none. Sending mail is set with Configure SMTP.': 110,
+  'Every 10 minutes (default)': 111,
+  Disabled: 112,
+  'Custom schedule': 113,
+  'Cron Schedule': 114,
+  'Five crontab fields separated by spaces: minute, hour, day of month, month, day of week. "30 7 * * *" runs at 07:30 every day. Times are in the time zone above.': 115,
+  'Must be five cron fields separated by spaces': 116,
+  'AI Index Update': 117,
+  'When Paperless-ngx updates the AI index of your documents. It runs only while AI features are enabled in Paperless-ngx, and the AI backend must be reachable at that time.': 118,
+  'Daily at 02:10 (default)': 119,
+  'Invalid cron schedule: ${cron}': 120,
+  City: 121,
 } as const
 
 /**

@@ -18,7 +18,7 @@ Forgot your password, or want a new one? Run **Set Admin Password** again at any
 - **Email**: configure a mail account under **Settings → Mail** in the Paperless-ngx UI and it will fetch and consume attachments automatically — handy for scanners that scan-to-email.
 - **Mobile apps and API**: any Paperless-ngx-compatible app can upload via the API using your Web UI address and an API token from your user profile.
 
-Changing the consume folder restarts Paperless-ngx.
+Changing the consume folder restarts Paperless-ngx. If files you drop into the consume folder are never picked up, set **Polling Interval** in **Set Consume Folder** to a value such as 30 seconds.
 
 ## Readable filenames
 
@@ -40,6 +40,16 @@ By default Paperless-ngx keeps its documents on its own volume, and its backup i
 ## Sending email
 
 Paperless-ngx sends email for workflow **Email** actions (for example, a reminder before a document's expiration date), for emailing documents from the UI, and for password resets. To turn it on, run **Configure SMTP** and choose **System** to use the SMTP server set in StartOS, or **Custom** to enter your own. Paperless-ngx restarts to apply it. Choose **Disabled** to turn sending off again.
+
+## Languages, dates and schedules
+
+Run **Processing & Schedules** to change how Paperless-ngx reads your documents and when two of its background jobs run. Saving restarts Paperless-ngx.
+
+- **Primary OCR Language** is the language most of your documents are in. Add others under **Additional OCR Languages**: English, German, French, Italian and Spanish are available. Changing the primary language rebuilds the search index on the next start.
+- **Date Order** tells Paperless-ngx how to read dates on your documents. In the US, choose **Month / Day / Year**. Otherwise 09/07/2019 is read as 9 July.
+- **Time Zone** sets the time Paperless-ngx shows and schedules by. Pick your region, then your city.
+- **Mail Fetch** sets when Paperless-ngx checks the mail accounts you set up in its own **Settings → Mail**. Choose **Disabled** if you have none.
+- **AI Index Update** sets when Paperless-ngx refreshes the index its AI features use. It runs daily at 02:10 by default, so if your AI server is off overnight, pick a time when it is on. Cron schedules use five fields, such as `30 7 * * *` for 07:30 every day.
 
 ## Checking your documents
 

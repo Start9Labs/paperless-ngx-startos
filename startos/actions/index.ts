@@ -5,6 +5,7 @@ import { setConsumeFolder } from './setConsumeFolder'
 import { setDocumentStorage } from './setDocumentStorage'
 import { setFilenameFormat } from './setFilenameFormat'
 import { manageSmtp } from './manageSmtp'
+import { setProcessing } from './setProcessing'
 
 export const actions = sdk.Actions.of()
   .addAction(setAdminPassword)
@@ -12,4 +13,5 @@ export const actions = sdk.Actions.of()
   .addAction(setDocumentStorage)
   .addAction(setFilenameFormat)
   .addAction(manageSmtp)
+  .addAction(setProcessing)
   .addAction(checkIntegrity)
