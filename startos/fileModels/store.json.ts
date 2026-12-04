@@ -1,4 +1,4 @@
-import { FileHelper, smtpShape, z } from '@start9labs/start-sdk'
+import { FileHelper, type T, smtpShape, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
 import {
   defaultConsumeLocation,
@@ -7,6 +7,7 @@ import {
   defaultStorageSubfolder,
   newConsumeSubfolder,
   newExportSubfolder,
+  type SavedFolder,
 } from '../utils'
 
 const shape = z.looseObject({
@@ -44,3 +45,20 @@ export const storeJson = FileHelper.json(
 )
 
 export type StoreShape = z.infer<typeof shape>
+
+export const writeMediaFolder = (effects: T.Effects, folder: SavedFolder) =>
+  storeJson.merge(effects, {
+    storageSource: folder?.source ?? 'local',
+    ...(folder?.source === 'filebrowser'
+      ? { storageFilebrowserSubfolder: folder.subfolder }
+      : {}),
+    ...(folder?.source === 'nextexplorer'
+      ? { storageNextexplorerLocation: folder.location }
+      : {}),
+    ...(folder?.source === 'volume'
+      ? {
+          storageVolumeId: folder.volumeId,
+          storageVolumeSubfolder: folder.subfolder,
+        }
+      : {}),
+  })

@@ -42,20 +42,22 @@ By default Paperless-ngx keeps its documents on its own volume, and its backup i
 
 Every shared volume you grant Paperless-ngx appears inside it under `/mnt/volumes/<volume name>`. Granting, revoking, renaming a volume or changing its access restarts Paperless-ngx; renaming a volume is safe, and its folders keep working under the new name.
 
-What a **read/write** grant lets Paperless-ngx do, and only inside the folders you choose for it:
+Use dedicated folders without symbolic links. This is what Paperless-ngx does in the folders you choose:
 
 - In the consume folder it deletes every file after importing it.
 - In a document folder it adds, renames and deletes documents, as it does on its own storage.
 - Each time it starts, it makes itself the owner of the files in its consume and document folders.
-- **Export Documents** writes there, and with **Remove Deleted Documents** on, deletes old export files.
+- **Export Documents** writes there and can also delete files; see below.
 
-A read-only grant cannot be chosen for any of these. **A StartOS backup of Paperless-ngx does not include shared volumes**: back the volume up on its own. If the volume holding your documents is revoked, made read-only or goes offline, Paperless-ngx does not start until it is back; the **Document Storage** health check says why. If the consume folder's volume is unavailable, Paperless-ngx watches its private consume folder instead, and the **Shared Volumes** health check says so. That check also lists which volumes are mounted and which were offline.
+A read-only grant cannot be chosen for any of these. **A StartOS backup of Paperless-ngx does not include shared volumes**: back the volume up on its own. If the document folder is missing or unusable, Paperless-ngx will not start; the **Document Storage** health check says why. If only the consume folder is unusable, Paperless-ngx watches its private consume folder instead. The **Shared Volumes** check reports which volumes mounted and which were offline.
 
-To keep your documents on a shared volume, such as an external drive, stop the service and run **Set Document Storage** with **Shared volume**. The notes in the next section apply: the folder must be empty, and existing documents are moved there.
+To restore documents from a shared-volume backup, stop Paperless-ngx and grant it read/write access to the restored copy. If the old volume is still granted, remove that grant. Run **Reconnect Document Storage** and choose the restored document folder. Nothing is moved or deleted. Run **Check Document Integrity** before restarting, and reselect any consume or export folder on the restored volume.
 
 ## Exporting your documents
 
-Run **Export Documents** to write a full Paperless-ngx export (every document and its metadata, in a form Paperless-ngx's importer can restore) to Paperless-ngx's own export folder, which is in its backup, or to a folder on a shared volume, such as a network share you back up. It can run while Paperless-ngx is running. Running it again only writes what changed.
+Run **Export Documents** to write an export that Paperless-ngx's importer can restore. Choose Paperless-ngx's own export folder, which is in its backup, or a dedicated folder on a shared volume. Use a folder only trusted people and services can access: the export contains all documents and account data, including unencrypted mail credentials if configured in Paperless-ngx.
+
+You can export while Paperless-ngx is running. A repeat export skips unchanged document files. **Remove Files Not in the Export** deletes unrelated files too, including in subfolders, so keep other files out of the export folder.
 
 ## Sending email
 

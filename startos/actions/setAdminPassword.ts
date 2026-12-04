@@ -2,7 +2,7 @@ import { utils } from '@start9labs/start-sdk'
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import { dataMountpoint, paperlessMounts, srcDir } from '../utils'
+import { paperlessMounts, requirePaperlessDatabase, srcDir } from '../utils'
 
 export const setAdminPassword = sdk.Action.withoutInput(
   'set-admin-password',
@@ -34,18 +34,7 @@ export const setAdminPassword = sdk.Action.withoutInput(
       paperlessMounts,
       'set-admin-password',
       async (sub) => {
-        const db = await sub.exec([
-          'test',
-          '-f',
-          `${dataMountpoint}/db.sqlite3`,
-        ])
-        if (db.exitCode !== 0) {
-          throw new Error(
-            i18n(
-              "Paperless-ngx hasn't initialized its database yet. Start the service, wait for the Web Interface health check to pass, then run this action again.",
-            ),
-          )
-        }
+        await requirePaperlessDatabase(sub)
 
         await sub.execFail(
           [

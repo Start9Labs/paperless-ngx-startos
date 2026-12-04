@@ -13,11 +13,13 @@ import {
   mediaEnv,
   mediaFolderOf,
   MountedVolume,
+  prepareVolumeFolder,
   redisPort,
   resolveFolder,
   sharedVolumePath,
   sharedVolumesMountpoint,
   uiPort,
+  volumeFolderProblem,
 } from './utils'
 
 export const uiUrls = (host: utils.FilledHost | null) => {
@@ -29,8 +31,8 @@ export const uiUrls = (host: utils.FilledHost | null) => {
   return iface ? iface.addressInfo.format('urlstring') : []
 }
 
-export function paperlessDaemons(
-  effects: T.Effects,
+function addPaperlessDaemons(
+  daemons: ReturnType<typeof sharedVolumeChecks>,
   appSub: ReturnType<typeof sdk.SubContainer.of>,
   {
     secretKey,
@@ -52,7 +54,8 @@ export function paperlessDaemons(
     emailEnv: Record<string, string>
   },
 ) {
-  return sdk.Daemons.of(effects)
+  const { effects } = daemons
+  return daemons
     .addDaemon('redis', {
       subcontainer: sdk.SubContainer.of(
         effects,
@@ -101,6 +104,10 @@ export function paperlessDaemons(
             ? hubPath(consumeFolder)
             : consumeMountpoint,
           ...mediaEnv(mediaFolder),
+          // SMB uploads do not reliably generate local filesystem events.
+          ...(consumeFolder?.source === 'volume'
+            ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: '5' }
+            : {}),
           ...(consumeRecursive ? { PAPERLESS_CONSUMER_RECURSIVE: 'true' } : {}),
           ...(consumeRecursive && consumeSubdirsAsTags
             ? { PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: 'true' }
@@ -165,16 +172,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
     volumes.push({ ...grant, mounted: outcome.kind === 'mounted' })
   }
 
-  // Without its documents Paperless-ngx would report every one missing.
-  const mediaProblem = folderProblem(mediaFolder, volumes)
+  const mediaMountProblem = folderProblem(mediaFolder, volumes)
+  const media = mediaMountProblem ? null : resolveFolder(mediaFolder, grants)
+  const mediaProblem =
+    mediaMountProblem ?? (await volumeFolderProblem(appSub, media))
+  const consumeMountProblem = mediaProblem
+    ? null
+    : folderProblem(consumeFolder, volumes)
+  const consume =
+    mediaProblem || consumeMountProblem
+      ? null
+      : resolveFolder(consumeFolder, grants)
+  const consumeProblem =
+    consumeMountProblem ?? (await prepareVolumeFolder(appSub, consume))
+  const daemons = sharedVolumeChecks(effects, volumes, consumeProblem)
+
+  // Never start Paperless against a replacement for its unavailable document folder.
   if (mediaProblem) {
-    return sdk.Daemons.of(effects).addHealthCheck('document-storage', {
+    return daemons.addHealthCheck('document-storage', {
       ready: {
         display: i18n('Document Storage'),
         gracePeriod: 0,
-        trigger: async function* () {
-          yield
-        },
+        trigger: sdk.trigger.onceTrigger,
         fn: () => ({
           result: 'failure',
           message: i18n(
@@ -186,7 +205,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       requires: [],
     })
   }
-  const consumeProblem = folderProblem(consumeFolder, volumes)
 
   let mail: T.SmtpValue | null = null
   if (smtp.selection === 'system') {
@@ -204,10 +222,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       security: security.selection,
     }
   }
-  return paperlessDaemons(effects, appSub, {
+  return addPaperlessDaemons(daemons, appSub, {
     ...rest,
-    consumeFolder: consumeProblem ? null : resolveFolder(consumeFolder, grants),
-    mediaFolder: resolveFolder(mediaFolder, grants),
+    consumeFolder: consumeProblem ? null : consume,
+    mediaFolder: media,
     emailEnv: mail
       ? {
           PAPERLESS_EMAIL_HOST: mail.host,
@@ -223,53 +241,49 @@ export const main = sdk.setupMain(async ({ effects }) => {
     trustedOrigins: (
       await sdk.host.getOwn(effects, uiHostId, uiUrls).const()
     ).join(','),
-  }).addHealthCheck('shared-volumes', () =>
-    volumes.length || consumeProblem
-      ? {
-          ready: {
-            display: i18n('Shared Volumes'),
-            // Decided when the volumes were mounted.
-            gracePeriod: 0,
-            trigger: async function* () {
-              yield
-            },
-            fn: () => sharedVolumesHealth(volumes, consumeProblem),
-          },
-          requires: [],
-        }
-      : null,
-  )
+  })
 })
 
-function sharedVolumesHealth(
+function sharedVolumeChecks(
+  effects: T.Effects,
   volumes: MountedVolume[],
   consumeProblem: string | null,
 ) {
-  const names = (mounted: boolean) =>
-    volumes
-      .filter((v) => v.mounted === mounted)
-      .map((v) => v.name)
-      .join(', ')
-  const problems = [
-    ...(names(false)
-      ? [i18n('Not available: ${names}.', { names: names(false) })]
-      : []),
-    ...(consumeProblem
-      ? [
-          i18n(
-            'Consume folder: ${problem} Watching the private consume folder instead.',
-            { problem: consumeProblem },
-          ),
-        ]
-      : []),
-  ]
-  return problems.length
-    ? { result: 'failure' as const, message: problems.join(' ') }
-    : {
-        result: 'success' as const,
-        message: i18n('Available under ${path}: ${names}', {
+  return sdk.Daemons.of(effects).addHealthCheck('shared-volumes', () => {
+    if (!volumes.length && !consumeProblem) return null
+    const names = (mounted: boolean) =>
+      volumes
+        .filter((v) => v.mounted === mounted)
+        .map((v) => v.name)
+        .join(', ')
+    const mounted = names(true)
+    const offline = names(false)
+    const message = [
+      mounted &&
+        i18n('Available under ${path}: ${names}.', {
           path: sharedVolumesMountpoint,
-          names: names(true),
+          names: mounted,
         }),
-      }
+      offline && i18n('Not available: ${names}.', { names: offline }),
+      consumeProblem &&
+        i18n(
+          'Consume folder: ${problem} Watching the private consume folder instead.',
+          { problem: consumeProblem },
+        ),
+    ]
+      .filter(Boolean)
+      .join(' ')
+    return {
+      ready: {
+        display: i18n('Shared Volumes'),
+        gracePeriod: 0,
+        trigger: sdk.trigger.onceTrigger,
+        fn: () => ({
+          result: offline || consumeProblem ? 'failure' : 'success',
+          message,
+        }),
+      },
+      requires: [],
+    }
+  })
 }
