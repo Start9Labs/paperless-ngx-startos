@@ -1,13 +1,7 @@
 import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
-import {
-  dataMountpoint,
-  hubMounts,
-  mediaEnv,
-  mediaFolderOf,
-  srcDir,
-} from '../utils'
+import { inspectMediaFolder, mediaFolderOf, resolveFolder } from '../utils'
 
 // document_sanity_checker's Rich table splits into unreadable rows in an action result.
 const sanityScript = `
@@ -47,41 +41,17 @@ export const checkIntegrity = sdk.Action.withoutInput(
 
   async ({ effects }) => {
     const secretKey = (await storeJson.read((s) => s.secretKey).once()) ?? ''
-    const mediaFolder = await storeJson.read(mediaFolderOf).once()
-    let output = ''
-    let exitCode: number | null = null
-
-    await sdk.SubContainer.withTemp(
-      effects,
-      { imageId: 'paperless' },
-      hubMounts(mediaFolder),
-      'check-integrity',
-      async (sub) => {
-        const db = await sub.exec([
-          'test',
-          '-f',
-          `${dataMountpoint}/db.sqlite3`,
-        ])
-        if (db.exitCode !== 0) {
-          throw new Error(
-            i18n(
-              "Paperless-ngx hasn't initialized its database yet. Start the service, wait for the Web Interface health check to pass, then run this action again.",
-            ),
-          )
-        }
-        const res = await sub.exec(
-          ['python3', 'manage.py', 'shell', '-v', '0', '-c', sanityScript],
-          {
-            cwd: srcDir,
-            user: 'paperless',
-            timeout: null,
-            env: { PAPERLESS_SECRET_KEY: secretKey, ...mediaEnv(mediaFolder) },
-          },
-        )
-        exitCode = res.exitCode
-        output = `${res.stdout.toString()}${res.stderr.toString()}`.trim()
-      },
+    const mediaFolder = resolveFolder(
+      await storeJson.read(mediaFolderOf).once(),
+      await sdk.getSharedVolumes(effects).once(),
     )
+    const { exitCode, stdout, stderr } = await inspectMediaFolder(
+      effects,
+      mediaFolder,
+      secretKey,
+      sanityScript,
+    )
+    const output = `${stdout.toString()}${stderr.toString()}`.trim()
 
     return {
       version: '1',

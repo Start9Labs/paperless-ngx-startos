@@ -5,10 +5,15 @@ import { sdk } from '../sdk'
 import {
   assertSeparateHubFolders,
   cleanFolder,
+  exportFolderOf,
   locationOf,
   mediaFolderOf,
   newConsumeLocation,
   newConsumeSubfolder,
+  resolveFolder,
+  volumeFolder,
+  volumeSelect,
+  volumeSubfolder,
 } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
@@ -17,7 +22,7 @@ export const inputSpec = InputSpec.of({
   source: Value.union({
     name: i18n('Consume Folder'),
     description: i18n(
-      'Where Paperless-ngx watches for new documents. Anything placed there is imported and then deleted.\n- Private (web upload only): a folder no other service can reach; add documents through the web interface, email or the API.\n- FileBrowser Quantum: a folder in FileBrowser Quantum that you can drop documents into. Install FileBrowser Quantum before starting Paperless-ngx.\n- NextExplorer: a location in NextExplorer that you can drop documents into. NextExplorer must be installed.',
+      'Where Paperless-ngx watches for new documents. Anything placed there is imported and then deleted.\n- Private (web upload only): a folder no other service can reach; add documents through the web interface, email or the API.\n- FileBrowser Quantum: a folder in FileBrowser Quantum that you can drop documents into. Install FileBrowser Quantum before starting Paperless-ngx.\n- NextExplorer: a location in NextExplorer that you can drop documents into. NextExplorer must be installed.\n- Shared volume: a folder on a StartOS shared volume that Paperless-ngx has read/write access to, such as a network share your scanner saves to.',
     ),
     default: 'local',
     variants: Variants.of({
@@ -61,6 +66,23 @@ export const inputSpec = InputSpec.of({
           }),
         }),
       },
+      volume: {
+        name: i18n('Shared volume'),
+        spec: InputSpec.of({
+          volume: volumeSelect(
+            i18n(
+              'The shared volume to watch. Only volumes Paperless-ngx has read/write access to can be chosen: it deletes each file once imported.',
+            ),
+            () => storeJson.read((s) => s.consumeVolumeId).once(),
+          ),
+          subfolder: volumeSubfolder(
+            i18n(
+              'Folder on the shared volume that Paperless-ngx watches. Created automatically.',
+            ),
+            newConsumeSubfolder,
+          ),
+        }),
+      },
     }),
   }),
   recursive: Value.toggle({
@@ -85,7 +107,7 @@ export const setConsumeFolder = sdk.Action.withInput(
   async () => ({
     name: i18n('Set Consume Folder'),
     description: i18n(
-      'Choose where Paperless-ngx watches for new documents: a private folder, or a folder in FileBrowser Quantum or NextExplorer you can drop files into.',
+      'Choose where Paperless-ngx watches for new documents: a private folder, or a folder in FileBrowser Quantum, NextExplorer or a shared volume that you can drop files into.',
     ),
     warning: null,
     allowedStatuses: 'any',
@@ -112,7 +134,15 @@ export const setConsumeFolder = sdk.Action.withInput(
                 selection: 'nextexplorer' as const,
                 value: { location: store.nextexplorerLocation },
               }
-            : { selection: 'local' as const, value: {} },
+            : store?.consumeSource === 'volume'
+              ? {
+                  selection: 'volume' as const,
+                  value: {
+                    volume: store.consumeVolumeId,
+                    subfolder: store.consumeVolumeSubfolder,
+                  },
+                }
+              : { selection: 'local' as const, value: {} },
     }
   },
 
@@ -123,6 +153,25 @@ export const setConsumeFolder = sdk.Action.withInput(
     }
     const store = await storeJson.read().once()
     const mediaFolder = store ? mediaFolderOf(store) : null
+    if (input.source.selection === 'volume') {
+      const folder = volumeFolder(
+        input.source.value.volume,
+        input.source.value.subfolder,
+      )
+      resolveFolder(folder, await sdk.getSharedVolumes(effects).once())
+      assertSeparateHubFolders(
+        folder,
+        mediaFolder,
+        store ? exportFolderOf(store) : null,
+      )
+      await storeJson.merge(effects, {
+        consumeSource: 'volume',
+        consumeVolumeId: folder.volumeId,
+        consumeVolumeSubfolder: folder.subfolder,
+        ...subfolderOptions,
+      })
+      return null
+    }
     if (input.source.selection !== 'nextexplorer') {
       const subfolder =
         input.source.selection === 'filebrowser'

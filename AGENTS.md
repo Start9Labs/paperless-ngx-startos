@@ -36,4 +36,5 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 - **Don't make `PAPERLESS_CORS_ALLOWED_HOSTS`/`PAPERLESS_CSRF_TRUSTED_ORIGINS` static** — a list that misses the browser's origin rejects logins as CSRF failures, which looks like a wrong password.
 - **Keep `runAsInit: true` on the application daemon** — the image supervises its own web server, workers and scheduler.
+- **Mount shared volumes only at `/mnt/volumes/<volume name>`, and store only the volume id** — other packages mount the same path, and names change.
 - **Don't give Redis a volume or turn its persistence on** — it is a work queue whose contents are re-derivable.
