@@ -5,11 +5,13 @@ import { sdk } from '../sdk'
 import {
   assertSeparateHubFolders,
   cleanFolder,
+  exportFolderOf,
   locationOf,
   mediaFolderOf,
   newConsumeLocation,
   newConsumeSubfolder,
   resolveFolder,
+  volumeFolder,
   volumeSelect,
   volumeSubfolder,
 } from '../utils'
@@ -152,13 +154,16 @@ export const setConsumeFolder = sdk.Action.withInput(
     const store = await storeJson.read().once()
     const mediaFolder = store ? mediaFolderOf(store) : null
     if (input.source.selection === 'volume') {
-      const folder = {
-        source: 'volume' as const,
-        volumeId: input.source.value.volume,
-        subfolder: cleanFolder(input.source.value.subfolder),
-      }
+      const folder = volumeFolder(
+        input.source.value.volume,
+        input.source.value.subfolder,
+      )
       resolveFolder(folder, await sdk.getSharedVolumes(effects).once())
-      assertSeparateHubFolders(folder, mediaFolder)
+      assertSeparateHubFolders(
+        folder,
+        mediaFolder,
+        store ? exportFolderOf(store) : null,
+      )
       await storeJson.merge(effects, {
         consumeSource: 'volume',
         consumeVolumeId: folder.volumeId,

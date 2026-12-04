@@ -5,17 +5,19 @@ import {
   assertSeparateHubFolders,
   cleanFolder,
   consumeFolderOf,
-  dataMountpoint,
-  ensureFolderScript,
+  exportFolderOf,
   exportMountpoint,
   hubMounts,
   hubPath,
   mediaEnv,
   mediaFolderOf,
   newExportSubfolder,
+  prepareVolumeFolder,
+  requirePaperlessDatabase,
   resolveFolder,
-  SavedFolder,
   srcDir,
+  volumeFolder,
+  volumeFolderProblem,
   volumeSelect,
   volumeSubfolder,
 } from '../utils'
@@ -54,9 +56,9 @@ export const inputSpec = InputSpec.of({
     }),
   }),
   delete: Value.toggle({
-    name: i18n('Remove Deleted Documents'),
+    name: i18n('Remove Files Not in the Export'),
     description: i18n(
-      'Also delete files in the export folder that are no longer part of the export, such as those of deleted documents. Off by default.',
+      'Deletes all other files in the export folder and its subfolders, including files unrelated to Paperless-ngx. Off by default.',
     ),
     default: false,
   }),
@@ -68,9 +70,11 @@ export const exportDocuments = sdk.Action.withInput(
   async () => ({
     name: i18n('Export Documents'),
     description: i18n(
-      "Run Paperless-ngx's document exporter: it writes every document and its metadata to a folder, in a form Paperless-ngx's importer can restore. A repeat export only writes what changed.",
+      "Run Paperless-ngx's document exporter: it writes every document and its metadata to a folder, in a form Paperless-ngx's importer can restore.",
     ),
-    warning: null,
+    warning: i18n(
+      'The export includes private documents and account data, including unencrypted email credentials if configured in Paperless-ngx. Use a dedicated folder that only trusted people and services can access.',
+    ),
     allowedStatuses: 'any',
     group: null,
     visibility: 'enabled',
@@ -80,30 +84,26 @@ export const exportDocuments = sdk.Action.withInput(
 
   async () => {
     const store = await storeJson.read().once()
+    const folder = store && exportFolderOf(store)
     return {
-      destination:
-        store?.exportSource === 'volume'
-          ? {
-              selection: 'volume' as const,
-              value: {
-                volume: store.exportVolumeId,
-                subfolder: store.exportVolumeSubfolder,
-              },
-            }
-          : { selection: 'local' as const, value: {} },
+      destination: folder
+        ? {
+            selection: 'volume' as const,
+            value: { volume: folder.volumeId, subfolder: folder.subfolder },
+          }
+        : { selection: 'local' as const, value: {} },
     }
   },
 
   async ({ effects, input }) => {
     const store = await storeJson.read().once()
     const grants = await sdk.getSharedVolumes(effects).once()
-    const chosen: SavedFolder =
+    const chosen =
       input.destination.selection === 'volume'
-        ? {
-            source: 'volume',
-            volumeId: input.destination.value.volume,
-            subfolder: cleanFolder(input.destination.value.subfolder),
-          }
+        ? volumeFolder(
+            input.destination.value.volume,
+            input.destination.value.subfolder,
+          )
         : null
     assertSeparateHubFolders(store ? consumeFolderOf(store) : null, chosen)
     const target = resolveFolder(chosen, grants)
@@ -116,20 +116,11 @@ export const exportDocuments = sdk.Action.withInput(
       hubMounts(media, target),
       'export-documents',
       async (sub) => {
-        const db = await sub.exec([
-          'test',
-          '-f',
-          `${dataMountpoint}/db.sqlite3`,
-        ])
-        if (db.exitCode !== 0) {
-          throw new Error(
-            i18n(
-              "Paperless-ngx hasn't initialized its database yet. Start the service, wait for the Web Interface health check to pass, then run this action again.",
-            ),
-          )
-        }
-        await sub.execFail(['sh', '-c', ensureFolderScript, 'sh', dir])
-        // A large library outlasts exec's 30 s default.
+        await requirePaperlessDatabase(sub)
+        const problem =
+          (await volumeFolderProblem(sub, media)) ??
+          (await prepareVolumeFolder(sub, target))
+        if (problem) throw new Error(problem)
         await sub.execFail(
           [
             'python3',

@@ -58,17 +58,18 @@ export const paperlessMounts = sdk.Mounts.of()
     readonly: false,
   })
 
-// A folder chosen for Paperless-ngx. null is Paperless-ngx's own volume.
+type VolumeFolder = { source: 'volume'; volumeId: string; subfolder: string }
+
+// null is Paperless-ngx's own volume.
 export type SavedFolder =
   | { source: 'filebrowser'; subfolder: string }
   | { source: 'nextexplorer'; location: string }
-  | { source: 'volume'; volumeId: string; subfolder: string }
+  | VolumeFolder
   | null
 
-// A saved folder whose shared volume is granted, with its current name.
 export type HubFolder =
-  | Exclude<SavedFolder, { source: 'volume' }>
-  | { source: 'volume'; volumeId: string; subfolder: string; name: string }
+  | Exclude<SavedFolder, VolumeFolder>
+  | (VolumeFolder & { name: string })
 
 type FolderChoice = {
   source: 'local' | 'filebrowser' | 'nextexplorer' | 'volume'
@@ -108,6 +109,15 @@ export const mediaFolderOf = (s: StoreShape): SavedFolder =>
     volumeId: s.storageVolumeId,
     volumeSubfolder: s.storageVolumeSubfolder,
   })
+
+export const exportFolderOf = (s: StoreShape): VolumeFolder | null =>
+  s.exportSource === 'volume'
+    ? {
+        source: 'volume',
+        volumeId: s.exportVolumeId,
+        subfolder: s.exportVolumeSubfolder,
+      }
+    : null
 
 // Every granted shared volume appears here under its current name.
 export const sharedVolumesMountpoint = '/mnt/volumes'
@@ -205,26 +215,115 @@ export const hubFolderMounts = (folder: NonNullable<HubFolder>) =>
 
 export const hubMounts = (...folders: HubFolder[]) => {
   for (const [index, folder] of folders.entries()) {
-    for (const other of folders.slice(index + 1)) {
-      assertSeparateHubFolders(folder, other)
-    }
+    assertSeparateHubFolders(folder, ...folders.slice(index + 1))
   }
   return folders.reduce(addHubMount, paperlessMounts)
 }
 
-// Creates a folder on a shared volume, owned by Paperless-ngx, unless it exists.
-// A CIFS share refuses the chown and is writable by everyone anyway.
-export const ensureFolderScript = `
-[ -d "$1" ] && exit 0
-mkdir -p "$1" || exit 1
-chown 1000:1000 "$1" 2>/dev/null || true
+type PaperlessSub = Pick<ReturnType<typeof sdk.SubContainer.of>, 'exec'>
+
+const checkVolumePath = `
+set -e
+[ "$(realpath -m -- "$1")" = "$1" ]
+if [ -d "$1" ]; then
+  links=$(find "$1" -type l -print -quit)
+  [ -z "$links" ]
+else
+  [ ! -e "$1" ]
+fi
 `
+
+const createVolumeFolder = `${checkVolumePath}
+if [ ! -d "$1" ]; then
+  mkdir -p -- "$1"
+  chown --no-dereference 1000:1000 "$1" 2>/dev/null || true
+fi
+`
+
+export async function directoryProblem(
+  sub: PaperlessSub,
+  path: string,
+): Promise<string | null> {
+  const result = await sub.exec([
+    'sh',
+    '-c',
+    `${checkVolumePath}[ -d "$1" ]`,
+    'sh',
+    path,
+  ])
+  return result.exitCode === 0
+    ? null
+    : i18n('The folder ${path} must exist and contain no symbolic links.', {
+        path,
+      })
+}
+
+export const volumeFolderProblem = (sub: PaperlessSub, folder: HubFolder) =>
+  folder?.source === 'volume' ? directoryProblem(sub, hubPath(folder)) : null
+
+export async function prepareVolumeFolder(
+  sub: PaperlessSub,
+  folder: HubFolder,
+): Promise<string | null> {
+  if (folder?.source !== 'volume') return null
+  const path = hubPath(folder)
+  const result = await sub.exec(['sh', '-c', createVolumeFolder, 'sh', path])
+  return result.exitCode === 0
+    ? null
+    : i18n('Cannot use ${path}. Choose a directory without symbolic links.', {
+        path,
+      })
+}
+
+export async function requirePaperlessDatabase(sub: PaperlessSub) {
+  const result = await sub.exec(['test', '-f', `${dataMountpoint}/db.sqlite3`])
+  if (result.exitCode !== 0) {
+    throw new Error(
+      i18n(
+        "Paperless-ngx hasn't initialized its database yet. Start the service, wait for the Web Interface health check to pass, then run this action again.",
+      ),
+    )
+  }
+}
 
 export const mediaRoot = (media: HubFolder) =>
   media ? hubPath(media) : mediaMountpoint
 
 export const mediaEnv = (media: HubFolder): Record<string, string> =>
   media ? { PAPERLESS_MEDIA_ROOT: hubPath(media) } : {}
+
+export function inspectMediaFolder(
+  effects: T.Effects,
+  mediaFolder: HubFolder,
+  secretKey: string,
+  script: string,
+) {
+  return sdk.SubContainer.withTemp(
+    effects,
+    { imageId: 'paperless' },
+    hubMounts(mediaFolder),
+    'inspect-document-storage',
+    async (sub) => {
+      await requirePaperlessDatabase(sub)
+      const problem = await volumeFolderProblem(sub, mediaFolder)
+      if (problem) throw new Error(problem)
+      return sub.exec(
+        ['python3', 'manage.py', 'shell', '-v', '0', '-c', script],
+        {
+          cwd: srcDir,
+          user: 'paperless',
+          timeout: null,
+          env: {
+            PAPERLESS_SECRET_KEY: secretKey,
+            PAPERLESS_CACHE_BACKEND:
+              'django.core.cache.backends.locmem.LocMemCache',
+            ...mediaEnv(mediaFolder),
+          },
+        },
+      )
+    },
+  )
+}
 
 // A folder path typed into an action: no leading slash, no parent references.
 export const cleanFolder = (raw: string) => {
@@ -240,7 +339,16 @@ export const cleanFolder = (raw: string) => {
   return parts.join('/')
 }
 
-// Where a saved folder lives, independent of a shared volume's current name.
+export const volumeFolder = (
+  volumeId: string,
+  subfolder: string,
+): VolumeFolder => ({
+  source: 'volume',
+  volumeId,
+  subfolder: cleanFolder(subfolder),
+})
+
+// Shared-volume paths compare case-insensitively on behalf of SMB shares.
 const folderKey = (folder: NonNullable<SavedFolder>) =>
   folder.source === 'filebrowser'
     ? { scope: 'filebrowser', path: cleanFolder(folder.subfolder) }
@@ -248,7 +356,7 @@ const folderKey = (folder: NonNullable<SavedFolder>) =>
       ? { scope: 'nextexplorer', path: cleanFolder(folder.location) }
       : {
           scope: `volume:${folder.volumeId}`,
-          path: cleanFolder(folder.subfolder),
+          path: cleanFolder(folder.subfolder).toLowerCase(),
         }
 
 export const foldersOverlap = (first: SavedFolder, second: SavedFolder) => {
@@ -265,9 +373,9 @@ export const foldersOverlap = (first: SavedFolder, second: SavedFolder) => {
 
 export const assertSeparateHubFolders = (
   first: SavedFolder,
-  second: SavedFolder,
+  ...others: SavedFolder[]
 ) => {
-  if (foldersOverlap(first, second)) {
+  if (others.some((folder) => foldersOverlap(first, folder))) {
     throw new Error(
       i18n(
         'The consume, document and export folders must be separate and not nested on the same service or shared volume.',

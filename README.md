@@ -109,9 +109,9 @@ The manifest declares `sharedVolumes: true` (StartOS 0.4.3 or later). Granting a
 - **Every granted volume is mounted at `/mnt/volumes/<volume name>`** in `paperless-app`, read-only or read-write as granted, with `tryMountSharedVolume`. An offline volume is skipped rather than failing the start.
 - **Three folders can be on a volume**: the consume folder (Set Consume Folder), the document store (Set Document Storage) and the export folder (Export Documents). Each is saved as a volume id plus a folder inside the volume; the path is rebuilt from the volume's current name at every start. Each needs read/write access, and the actions list read-only volumes but do not let them be chosen.
 - **A rename needs no rewrite.** Paperless-ngx records document files relative to its media root (`Document.filename`, `archive_filename`), and the consume and export folders are only environment and command-line paths, so after a rename the service restarts with the new path and nothing it stored refers to the old one.
-- **What a read/write grant lets Paperless-ngx do.** In the consume folder it **deletes every file it imports**, and at each start the image's init takes ownership (`chown` to uid 1000) of everything in the consume folder and the document store. In the document store it writes, renames and deletes documents as it does on its own volume. Export Documents writes, and with _Remove Deleted Documents_ deletes, files in the export folder. Paperless-ngx touches nothing else on the volume. A CIFS share refuses the ownership change; its files stay writable.
-- **When a volume is missing.** If the document store's volume is revoked, read-only or offline, Paperless-ngx is not started: `main` returns only a failing **Document Storage** check that says why, and the service starts once the volume is back. If the consume folder's volume is unusable, Paperless-ngx watches its private consume folder instead and the Shared Volumes check says so.
-- **Not in the backup.** A StartOS backup of Paperless-ngx does not include any shared volume. A document store on a shared volume is backed up with that volume, on its own. A restored volume is a new copy with a new id and no grants: grant it again and choose it in the actions again.
+- **What a read/write grant lets Paperless-ngx do.** In the consume folder it **deletes every file it imports**. At each start the image's init takes ownership (`chown` to uid 1000) of the consume folder and the document store. In the document store it writes, renames and deletes documents as it does on its own volume. Export Documents writes to the export folder and can delete other files there. Use dedicated directories without symbolic links. A CIFS share refuses the ownership change; its files stay writable.
+- **When a folder is unusable.** If the document store's volume is revoked, read-only or offline, or the folder itself is missing or contains symbolic links, the **Document Storage** check fails and the app stays down. The Shared Volumes check still reports mount results while grants exist. If only the consume folder is unusable, Paperless-ngx watches its private consume folder instead. Restart after repairing a folder on a volume that stayed mounted.
+- **Not in the backup.** A StartOS backup of Paperless-ngx does not include any shared volume. Back up the document store with the shared volume separately. A restored volume is a new copy with a new id and no grants; regrant access and use **Reconnect Document Storage** for the document store.
 
 ## Dependencies
 
@@ -156,7 +156,7 @@ After that, the `critical` task asks for the admin password. Once set, the servi
 
 ## Actions
 
-Seven actions.
+Eight actions; Reconnect Document Storage is shown only when the saved document volume is no longer granted.
 
 ### Set Admin Password
 
@@ -175,7 +175,7 @@ Generates a password for the `admin` account and shows it once.
 Chooses where Paperless watches for new documents: the private `consume` subpath (the default — reachable only by Paperless itself, so in practice "web upload only"), a subfolder of FileBrowser Quantum's data volume, a NextExplorer path whose first folder is the location, or a folder on a shared volume granted read/write (default `paperless/consume`). A fresh selection defaults to `paperless/consume` (FileBrowser Quantum) or `Files/paperless/consume` (NextExplorer); a saved choice keeps its path, so earlier setups still watch `paperless` or the `Paperless` location.
 
 - **What it changes:** `consumeSource`, and `filebrowserSubfolder`, `nextexplorerLocation` or `consumeVolumeId` and `consumeVolumeSubfolder`, in the store.
-- **Shared volume:** refused unless the volume is granted read/write. The image creates the folder at start if it is missing.
+- **Shared volume:** refused unless the volume is granted read/write. The package creates the folder if needed and polls it every five seconds; remote SMB writes do not reliably trigger native notifications.
 - **Cost:** a restart. The daemon reads both values reactively, mounts just the chosen subfolder of FileBrowser Quantum's volume when selected, and points `PAPERLESS_CONSUMPTION_DIR` at it; StartOS creates the subfolder if it is missing when it mounts it. The subfolder must name a folder inside the volume: the action refuses `..` and paths made only of `/` and `.`.
 - **Runnable at any status.** Selecting FileBrowser Quantum before it is installed is accepted, but Paperless then fails to start, since the volume it mounts is missing; the dependency warning says why. Install FileBrowser Quantum, then start Paperless. StartOS reports a version mismatch if classic File Browser is installed instead.
 - **NextExplorer:** refused unless NextExplorer is installed. The action declares the dependency, then runs NextExplorer's `add-location` itself (`access: 'dependent'`), which creates the location or accepts one that already exists, and writes the store only once that succeeds. A name NextExplorer rejects leaves the previous choice in place.
@@ -190,11 +190,15 @@ Chooses where Paperless keeps its whole media root (originals, archive copies, t
 - **Runnable only while stopped.**
 - **Dependencies:** copying to FileBrowser Quantum requires a compatible installation. With nothing to copy, the action saves the choice and StartOS reports any dependency error. NextExplorer must be installed for `add-location`; declaring it preserves the other hub's declaration. On failure the action removes its provisional declaration only if neither saved folder uses NextExplorer.
 - **Moves the media root.** A temporary container copies with `cp -R --preserve=timestamps` and hands the copy to uid 1000 (a CIFS share keeps its own owner), records the new location, then empties the old root. An empty source needs no copy; an unavailable source is not treated as empty. When the source holds files, a destination with files or symlinks is refused; only a regular `media.lock` is ignored. Inspection errors abort the switch. A failed copy empties the new root again and leaves the store unchanged. If only old-root cleanup fails, the action succeeds with a note: the new copy is active, but files remain in the old root. The local root is not accessible through the UI. Needs space for a second copy while it runs.
-- **Folders must not overlap.** The new root cannot contain or sit inside the old one, and the consume and document folders on one hub must be separate and not nested.
+- **Folders must not overlap.** The new root cannot contain or sit inside the old one. The consume folder, document store and last export location must be separate and not nested on the same volume. Shared-volume paths are compared without case.
 - **Backups split.** The `main` volume backup no longer contains the documents; they are in the hub's backup, or on the shared volume, backed up on its own, and a restore needs both from around the same time. Moving away from a shared volume needs it still granted read/write and available. Check Document Integrity reports the gaps.
 - **Uninstalling or wiping the hub deletes the documents** while Paperless keeps their records. Review dependents before uninstalling.
 - **The folder is writable by anyone with access to it in the hub.** Use one no one else writes to, and leave `documents/thumbnails/` and `media.lock` alone.
 - **Nextcloud is not offered as a target**; it reads FileBrowser Quantum and NextExplorer through its own External Storage action.
+
+### Reconnect Document Storage
+
+Reattaches a restored shared volume without copying or deleting files. Stop Paperless-ngx, grant the restored copy read/write and choose its existing document folder. The action is available only when the original volume id is no longer granted. If the database has documents, the restored folder must contain an original the database references. Use **Check Document Integrity** to check the entire library before restarting.
 
 ### Set Filename Format
 
@@ -212,9 +216,9 @@ Sets the template Paperless uses to name and arrange stored documents. The form 
 Runs Paperless's `document_exporter` into a folder: Paperless's own `export` subpath (the default, in the backup) or a folder on a shared volume granted read/write (default `paperless/export`). The export holds every document and a manifest that `document_importer` restores.
 
 - **What it changes:** the export folder, and `exportSource`, `exportVolumeId` and `exportVolumeSubfolder` in the store, so the next run pre-fills the same place.
-- **Runnable at any status.** The exporter takes Paperless's media lock, so it does not read a file mid-write. It runs in a temporary container with no timeout.
-- **Incremental.** A repeat export rewrites only files whose size or time changed. _Remove Deleted Documents_ passes `--delete`, removing files no longer in the export.
-- **The export folder must be separate** from the consume folder, and from the document store when both are on one volume.
+- **Runnable at any status.** The exporter takes Paperless's media lock, so it does not read a file mid-write. The StartOS action deadline still applies to large or slow exports.
+- **Incremental document copies.** A repeat export skips document files with unchanged size and modification time. _Remove Files Not in the Export_ passes `--delete`, removing unrelated files anywhere in the export folder, not just old exports.
+- **Use a dedicated, restricted export folder.** The manifest includes account data, including unencrypted mail credentials from Paperless's Mail settings. Keep exports separate from the document and consume folders.
 
 ### Configure SMTP
 
@@ -253,8 +257,8 @@ Two checks, one per daemon, and a Shared Volumes check while any volume is grant
 | ------------------ | ------------------ | --------------------------------------------------------------------------------- | ----- |
 | `redis`            | "Task Broker"      | Port 6379 is listening                                                            | —     |
 | `paperless`        | "Web Interface"    | Port 8000 is listening                                                            | 120s  |
-| `shared-volumes`   | "Shared Volumes"   | Mount outcome, decided at start                                                   | —     |
-| `document-storage` | "Document Storage" | Only while the document store's shared volume is unusable; nothing else runs then | —     |
+| `shared-volumes`   | "Shared Volumes"   | Mount outcomes and consume-folder fallback, decided at start                      | —     |
+| `document-storage` | "Document Storage" | Document store on shared storage is unusable; the app stays stopped               | —     |
 
 The application waits for the broker, so a failing broker shows as the application never starting rather than as a confusing pair of states.
 
@@ -328,6 +332,7 @@ startos_managed_env_vars:
   - PAPERLESS_TIME_ZONE
   - PAPERLESS_OCR_LANGUAGE
   - PAPERLESS_CONSUMPTION_DIR # /usr/src/paperless/consume, /mnt/filebrowser/<subfolder>, /mnt/nextexplorer/<location> or /mnt/volumes/<name>/<subfolder>
+  - PAPERLESS_CONSUMER_POLLING_INTERVAL # only for a consume folder on a shared volume
   - PAPERLESS_MEDIA_ROOT # only while document storage is external
   - PAPERLESS_CONSUMER_RECURSIVE # only while consumeRecursive is true
   - PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS # only while both consume options are true
@@ -345,6 +350,7 @@ actions:
   - set-admin-password # temp container, writes to the DB directly, no restart
   - set-consume-folder # writes the store; the daemon re-mounts and restarts
   - set-document-storage # only-stopped; moves the media root to the selected folder
+  - reconnect-document-storage # only-stopped; reattaches restored media without moving it
   - set-filename-format # only-stopped; renames stored documents via document_renamer, then writes the store
   - manage-smtp # writes the store; the daemon restarts with PAPERLESS_EMAIL_* set
   - export-documents # any status; document_exporter into the export folder or a shared volume
@@ -354,6 +360,6 @@ tasks:
 health_checks:
   - redis # displayed "Task Broker"
   - paperless # displayed "Web Interface"; 120s grace for migrations
-  - shared-volumes # displayed "Shared Volumes"; while any volume is granted
-  - document-storage # displayed "Document Storage"; only when the document store's volume is unusable, and then the only check
+  - shared-volumes # displayed "Shared Volumes"; while any volume is granted or consume has fallen back
+  - document-storage # displayed "Document Storage"; only while shared document storage is unusable
 ```

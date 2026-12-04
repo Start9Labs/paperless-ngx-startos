@@ -2,13 +2,14 @@ import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import {
-  dataMountpoint,
   hubMounts,
   mediaEnv,
   mediaFolderOf,
-  resolveFolder,
   redisPort,
+  requirePaperlessDatabase,
+  resolveFolder,
   srcDir,
+  volumeFolderProblem,
 } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
@@ -196,18 +197,9 @@ export const setFilenameFormat = sdk.Action.withInput(
             hubMounts(mediaFolder),
             'set-filename-format',
             async (sub) => {
-              const db = await sub.exec([
-                'test',
-                '-f',
-                `${dataMountpoint}/db.sqlite3`,
-              ])
-              if (db.exitCode !== 0) {
-                throw new Error(
-                  i18n(
-                    "Paperless-ngx hasn't initialized its database yet. Start the service, wait for the Web Interface health check to pass, then run this action again.",
-                  ),
-                )
-              }
+              await requirePaperlessDatabase(sub)
+              const problem = await volumeFolderProblem(sub, mediaFolder)
+              if (problem) throw new Error(problem)
               // document_renamer reads the format from the environment, so it
               // must see the new value before main.ts restarts with it. A large
               // library outlasts exec's 30 s default.

@@ -3,7 +3,11 @@ import {
   requireFilebrowserCopyTarget,
   withNextexplorerLocation,
 } from '../dependencies'
-import { storeJson, type StoreShape } from '../fileModels/store.json'
+import {
+  storeJson,
+  type StoreShape,
+  writeMediaFolder,
+} from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import {
@@ -11,8 +15,9 @@ import {
   cleanFolder,
   consumeFolderOf,
   defaultStorageLocation,
-  ensureFolderScript,
   defaultStorageSubfolder,
+  directoryProblem,
+  exportFolderOf,
   fallbackStorageSubfolder,
   foldersOverlap,
   HubFolder,
@@ -21,8 +26,10 @@ import {
   locationOf,
   mediaFolderOf,
   mediaRoot,
+  prepareVolumeFolder,
   resolveFolder,
   SavedFolder,
+  volumeFolder,
   volumeSelect,
   volumeSubfolder,
 } from '../utils'
@@ -144,9 +151,9 @@ export const setDocumentStorage = sdk.Action.withInput(
       store?.storageSource === 'nextexplorer'
         ? store.storageNextexplorerLocation
         : defaultStorageLocation
-    const volumeFolder =
+    const sharedSubfolder =
       store?.storageVolumeSubfolder ?? defaultStorageSubfolder
-    return inputSpec(source, subfolder, location, volumeFolder)
+    return inputSpec(source, subfolder, location, sharedSubfolder)
   },
 
   async () => null,
@@ -158,11 +165,7 @@ export const setDocumentStorage = sdk.Action.withInput(
     const from = resolveFolder(store ? mediaFolderOf(store) : null, grants)
     const chosen: SavedFolder =
       input.source.selection === 'volume'
-        ? {
-            source: 'volume',
-            volumeId: input.source.value.volume,
-            subfolder: cleanFolder(input.source.value.subfolder),
-          }
+        ? volumeFolder(input.source.value.volume, input.source.value.subfolder)
         : input.source.selection === 'nextexplorer'
           ? {
               source: 'nextexplorer',
@@ -175,7 +178,11 @@ export const setDocumentStorage = sdk.Action.withInput(
               }
             : null
     const to = resolveFolder(chosen, grants)
-    assertSeparateHubFolders(consumeFolder, to)
+    assertSeparateHubFolders(
+      to,
+      consumeFolder,
+      store ? exportFolderOf(store) : null,
+    )
     const unchanged = mediaRoot(from) === mediaRoot(to)
     if (!unchanged && foldersOverlap(from, to)) {
       throw new Error(
@@ -185,22 +192,7 @@ export const setDocumentStorage = sdk.Action.withInput(
       )
     }
 
-    const writeStore = () =>
-      storeJson.merge(effects, {
-        storageSource: to?.source ?? 'local',
-        ...(to?.source === 'filebrowser'
-          ? { storageFilebrowserSubfolder: to.subfolder }
-          : {}),
-        ...(to?.source === 'nextexplorer'
-          ? { storageNextexplorerLocation: to.location }
-          : {}),
-        ...(to?.source === 'volume'
-          ? {
-              storageVolumeId: to.volumeId,
-              storageVolumeSubfolder: to.subfolder,
-            }
-          : {}),
-      })
+    const writeStore = () => writeMediaFolder(effects, chosen)
 
     const move = async (): Promise<Moved> => {
       if (!unchanged) {
@@ -247,7 +239,7 @@ src=$1 dst=$2
 dst_entries=$(media_entries "$dst") || exit 1
 [ -z "$dst_entries" ] || { echo occupied; exit 0; }
 cp -R --preserve=timestamps "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
-chown -R 1000:1000 "$dst" 2>/dev/null || true
+chown -hR 1000:1000 "$dst" 2>/dev/null || true
 `
 
 // Copies the media root, records the new location, then empties the old root,
@@ -266,12 +258,20 @@ async function moveMediaRoot(
     hubMounts(from),
     'set-document-storage',
     async (sub) => {
-      // A FileBrowser choice without a copy may declare a missing dependency.
-      const { stdout: entries } = await sub.execFail(
-        ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', src],
-        { timeout: null },
-      )
-      if (entries.length === 0) return 'none'
+      if (from?.source === 'volume' || to?.source === 'volume') {
+        const sourceProblem = await directoryProblem(sub, src)
+        if (sourceProblem) throw new Error(sourceProblem)
+      }
+      const hasEntries = async (path: string) => {
+        const { stdout } = await sub.execFail(
+          ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', path],
+          { timeout: null },
+        )
+        return stdout.length !== 0
+      }
+      const hasMedia = await hasEntries(src)
+      // An empty move can save an uninstalled FileBrowser dependency.
+      if (!hasMedia && to?.source !== 'volume') return 'none'
       if (to?.source === 'filebrowser') {
         await requireFilebrowserCopyTarget(effects)
       }
@@ -280,20 +280,20 @@ async function moveMediaRoot(
         from?.source === 'volume' &&
         from.volumeId === to.volumeId
       if (to && !mounted) await sub.mount(hubFolderMounts(to))
-      if (to?.source === 'volume') {
-        await sub.execFail(['sh', '-c', ensureFolderScript, 'sh', dst])
+      const targetProblem = await prepareVolumeFolder(sub, to)
+      if (targetProblem) throw new Error(targetProblem)
+      const copy = hasMedia
+        ? await sub.execFail(['sh', '-c', copyScript, 'sh', src, dst], {
+            timeout: null,
+          })
+        : null
+      const occupied = copy
+        ? copy.stdout.toString().trim() === 'occupied'
+        : await hasEntries(dst)
+      if (occupied) {
+        throw new Error(i18n('The new document folder must be empty.'))
       }
-      const copy = await sub.execFail(
-        ['sh', '-c', copyScript, 'sh', src, dst],
-        { timeout: null },
-      )
-      if (copy.stdout.toString().trim() === 'occupied') {
-        throw new Error(
-          i18n(
-            'The new document folder already holds documents, and so does the current one. Choose an empty folder.',
-          ),
-        )
-      }
+      if (!copy) return 'none'
       await writeStore()
       try {
         await sub.execFail(['find', src, '-mindepth', '1', '-delete'], {
