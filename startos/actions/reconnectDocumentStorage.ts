@@ -24,10 +24,7 @@ if docs.exists() and not any(doc.source_path.is_file() for doc in docs.iterator(
     raise SystemExit(1)
 `
 
-const needsReconnect = (
-  folder: SavedFolder,
-  grants: T.GrantedSharedVolume[],
-) =>
+const needsReconnect = (folder: SavedFolder, grants: T.GrantedSharedVolume[]) =>
   folder?.source === 'volume' &&
   !grants.some((grant) => grant.id === folder.volumeId)
 

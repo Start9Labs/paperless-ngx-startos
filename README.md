@@ -253,12 +253,12 @@ One, and it is reactive.
 
 Two checks, one per daemon, and a Shared Volumes check while any volume is granted. It lists the volumes mounted under `/mnt/volumes`, and fails naming any that were offline, or a consume folder whose volume is unusable.
 
-| Check              | Displayed as       | Method                                                                            | Grace |
-| ------------------ | ------------------ | --------------------------------------------------------------------------------- | ----- |
-| `redis`            | "Task Broker"      | Port 6379 is listening                                                            | —     |
-| `paperless`        | "Web Interface"    | Port 8000 is listening                                                            | 120s  |
-| `shared-volumes`   | "Shared Volumes"   | Mount outcomes and consume-folder fallback, decided at start                      | —     |
-| `document-storage` | "Document Storage" | Document store on shared storage is unusable; the app stays stopped               | —     |
+| Check              | Displayed as       | Method                                                              | Grace |
+| ------------------ | ------------------ | ------------------------------------------------------------------- | ----- |
+| `redis`            | "Task Broker"      | Port 6379 is listening                                              | —     |
+| `paperless`        | "Web Interface"    | Port 8000 is listening                                              | 120s  |
+| `shared-volumes`   | "Shared Volumes"   | Mount outcomes and consume-folder fallback, decided at start        | —     |
+| `document-storage` | "Document Storage" | Document store on shared storage is unusable; the app stays stopped | —     |
 
 The application waits for the broker, so a failing broker shows as the application never starting rather than as a confusing pair of states.
 
