@@ -19,7 +19,7 @@ Forgot your password, or want a new one? Run **Set Admin Password** again at any
 - **Email**: configure a mail account under **Settings → Mail** in the Paperless-ngx UI and it will fetch and consume attachments automatically — handy for scanners that scan-to-email.
 - **Mobile apps and API**: any Paperless-ngx-compatible app can upload via the API using your Web UI address and an API token from your user profile.
 
-Changing the consume folder restarts Paperless-ngx. If files you drop into the consume folder are never picked up, set **Polling Interval** in **Set Consume Folder** to a value such as 30 seconds.
+Changing the consume folder restarts Paperless-ngx. At **Polling Interval** `0`, Paperless-ngx scans a shared-volume consume folder every five seconds and uses file change notifications for other consume folders. Set a positive value in seconds to choose the scan interval.
 
 ## Readable filenames
 

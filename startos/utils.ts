@@ -20,6 +20,7 @@ export const defaultConsumeLocation = 'Paperless'
 // Defaults for a fresh selection; the stored fallbacks above stay for saved choices.
 export const newConsumeSubfolder = 'paperless/consume'
 export const newConsumeLocation = 'Files/paperless/consume'
+export const defaultSharedConsumePollingInterval = 5
 export const defaultStorageSubfolder = 'paperless/documents'
 export const newExportSubfolder = 'paperless/export'
 // Offered instead when the default sits inside the saved consume folder.
@@ -437,21 +438,17 @@ export const timeZoneEnv = (timeZone: string) => ({
   PAPERLESS_TIME_ZONE: timeZone,
 })
 
-// Unset polling and cron variables preserve Paperless's defaults.
+// Unset cron variables preserve Paperless's defaults.
 export const settingsEnvOf = (s: {
   ocrLanguages: OcrLanguage[]
   timeZone: string
   dateOrder: string
-  consumePollingInterval: number
   emailTaskCron: string
   llmIndexTaskCron: string
 }): Record<string, string> => ({
   PAPERLESS_OCR_LANGUAGE: s.ocrLanguages.join('+'),
   ...timeZoneEnv(s.timeZone),
   PAPERLESS_DATE_ORDER: s.dateOrder,
-  ...(s.consumePollingInterval > 0
-    ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: `${s.consumePollingInterval}` }
-    : {}),
   ...(s.emailTaskCron ? { PAPERLESS_EMAIL_TASK_CRON: s.emailTaskCron } : {}),
   ...(s.llmIndexTaskCron
     ? { PAPERLESS_LLM_INDEX_TASK_CRON: s.llmIndexTaskCron }

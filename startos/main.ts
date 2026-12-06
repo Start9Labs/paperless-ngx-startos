@@ -6,6 +6,7 @@ import { sdk } from './sdk'
 import {
   consumeFolderOf,
   consumeMountpoint,
+  defaultSharedConsumePollingInterval,
   folderProblem,
   HubFolder,
   hubMounts,
@@ -42,6 +43,7 @@ function addPaperlessDaemons(
     mediaFolder,
     consumeRecursive,
     consumeSubdirsAsTags,
+    consumePollingInterval,
     filenameFormat,
     emailEnv,
     settingsEnv,
@@ -52,12 +54,19 @@ function addPaperlessDaemons(
     mediaFolder: HubFolder
     consumeRecursive: boolean
     consumeSubdirsAsTags: boolean
+    consumePollingInterval: number
     filenameFormat: string
     emailEnv: Record<string, string>
     settingsEnv: Record<string, string>
   },
 ) {
   const { effects } = daemons
+  // SMB uploads do not reliably generate local filesystem events.
+  const pollingInterval =
+    consumePollingInterval ||
+    (consumeFolder?.source === 'volume'
+      ? defaultSharedConsumePollingInterval
+      : 0)
   return daemons
     .addDaemon('redis', {
       subcontainer: sdk.SubContainer.of(
@@ -105,9 +114,8 @@ function addPaperlessDaemons(
             ? hubPath(consumeFolder)
             : consumeMountpoint,
           ...mediaEnv(mediaFolder),
-          // SMB uploads do not reliably generate local filesystem events.
-          ...(consumeFolder?.source === 'volume'
-            ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: '5' }
+          ...(pollingInterval > 0
+            ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: String(pollingInterval) }
             : {}),
           ...(consumeRecursive ? { PAPERLESS_CONSUMER_RECURSIVE: 'true' } : {}),
           ...(consumeRecursive && consumeSubdirsAsTags
@@ -144,6 +152,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       mediaFolder: mediaFolderOf(s),
       consumeRecursive: s.consumeRecursive,
       consumeSubdirsAsTags: s.consumeSubdirsAsTags,
+      consumePollingInterval: s.consumePollingInterval,
       filenameFormat: s.filenameFormat,
       smtp: s.smtp,
       settingsEnv: settingsEnvOf(s),

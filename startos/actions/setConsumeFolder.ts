@@ -5,6 +5,7 @@ import { sdk } from '../sdk'
 import {
   assertSeparateHubFolders,
   cleanFolder,
+  defaultSharedConsumePollingInterval,
   exportFolderOf,
   locationOf,
   mediaFolderOf,
@@ -102,7 +103,8 @@ export const inputSpec = InputSpec.of({
   pollingInterval: Value.number({
     name: i18n('Polling Interval'),
     description: i18n(
-      'How often to scan the consume folder for new files. 0, the default, notices new files instantly. Set a value such as 30 only if files placed in the consume folder are not picked up.',
+      'At 0, Paperless-ngx scans a shared-volume consume folder every ${seconds} seconds and uses file change notifications for other folders. Set a positive value to choose the scan interval.',
+      { seconds: String(defaultSharedConsumePollingInterval) },
     ),
     default: 0,
     required: true,

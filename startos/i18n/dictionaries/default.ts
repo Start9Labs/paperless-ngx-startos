@@ -103,7 +103,7 @@ const dict = {
 
   // actions/setConsumeFolder.ts
   'Polling Interval': 82,
-  'How often to scan the consume folder for new files. 0, the default, notices new files instantly. Set a value such as 30 only if files placed in the consume folder are not picked up.': 83,
+  'At 0, Paperless-ngx scans a shared-volume consume folder every ${seconds} seconds and uses file change notifications for other folders. Set a positive value to choose the scan interval.': 83,
   seconds: 84,
 
   // action groups
