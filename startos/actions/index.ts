@@ -5,11 +5,15 @@ import { setConsumeFolder } from './setConsumeFolder'
 import { setDocumentStorage } from './setDocumentStorage'
 import { setFilenameFormat } from './setFilenameFormat'
 import { manageSmtp } from './manageSmtp'
+import { exportDocuments } from './exportDocuments'
+import { reconnectDocumentStorage } from './reconnectDocumentStorage'
 
 export const actions = sdk.Actions.of()
   .addAction(setAdminPassword)
   .addAction(setConsumeFolder)
   .addAction(setDocumentStorage)
+  .addAction(reconnectDocumentStorage)
   .addAction(setFilenameFormat)
   .addAction(manageSmtp)
+  .addAction(exportDocuments)
   .addAction(checkIntegrity)

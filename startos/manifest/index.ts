@@ -11,6 +11,7 @@ export const manifest = setupManifest({
   donationUrl: 'https://github.com/sponsors/paperless-ngx',
   description: { short, long },
   volumes: ['main'],
+  sharedVolumes: true,
   images: {
     paperless: {
       source: {
