@@ -93,9 +93,10 @@ const dict = {
   'The new document folder cannot be inside the current one, or contain it.': 74,
   'The new document folder already holds documents, and so does the current one. Choose an empty folder.': 75,
   'Install FileBrowser Quantum first': 78,
-  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Empty it before choosing it again.': 79,
+  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Anyone with access to it in FileBrowser Quantum or NextExplorer can still read the copies there, so empty it, and do so before choosing it again.': 79,
   'Update or switch to a supported version of FileBrowser Quantum first.': 80,
   'Document storage updated and existing documents moved, but the previous Local folder could not be emptied. Contact support before switching back to Local.': 81,
+  'The new document folder already holds files. Choose an empty folder.': 122,
 
   // actions/manageSmtp.ts
   'Configure SMTP': 76,
