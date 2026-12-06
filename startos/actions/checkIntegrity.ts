@@ -35,7 +35,7 @@ export const checkIntegrity = sdk.Action.withoutInput(
     ),
     warning: null,
     allowedStatuses: 'only-stopped',
-    group: null,
+    group: i18n('Maintenance'),
     visibility: 'enabled',
   }),
 

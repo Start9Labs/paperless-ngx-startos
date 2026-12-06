@@ -125,7 +125,7 @@ export const setDocumentStorage = sdk.Action.withInput(
       'Existing documents are moved to the new folder. This needs room for a second copy while it runs and can take a while on a large library. Documents kept outside Paperless-ngx are not in its backup: they are backed up with FileBrowser Quantum, NextExplorer or the shared volume, and a restore needs both from around the same time. Uninstalling or wiping that service, or deleting the shared volume, deletes your documents.',
     ),
     allowedStatuses: 'only-stopped',
-    group: null,
+    group: i18n('Configuration'),
     visibility: 'enabled',
   }),
 

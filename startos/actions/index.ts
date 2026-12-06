@@ -7,6 +7,7 @@ import { setFilenameFormat } from './setFilenameFormat'
 import { manageSmtp } from './manageSmtp'
 import { exportDocuments } from './exportDocuments'
 import { reconnectDocumentStorage } from './reconnectDocumentStorage'
+import { setProcessing } from './setProcessing'
 
 export const actions = sdk.Actions.of()
   .addAction(setAdminPassword)
@@ -16,4 +17,5 @@ export const actions = sdk.Actions.of()
   .addAction(setFilenameFormat)
   .addAction(manageSmtp)
   .addAction(exportDocuments)
+  .addAction(setProcessing)
   .addAction(checkIntegrity)

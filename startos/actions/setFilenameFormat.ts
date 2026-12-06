@@ -10,6 +10,7 @@ import {
   resolveFolder,
   srcDir,
   volumeFolderProblem,
+  timeZoneEnv,
 } from '../utils'
 
 const { InputSpec, Value, Variants } = sdk
@@ -127,7 +128,7 @@ export const setFilenameFormat = sdk.Action.withInput(
       'Paperless-ngx renames every stored document to match the new format. This can take a while on a large library, so back up first.',
     ),
     allowedStatuses: 'only-stopped',
-    group: null,
+    group: i18n('Configuration'),
     visibility: 'enabled',
   }),
 
@@ -154,9 +155,9 @@ export const setFilenameFormat = sdk.Action.withInput(
       input.layout.selection === 'custom'
         ? (input.layout.value.format?.trim() ?? '')
         : presets[input.layout.selection]
-    const secretKey = (await storeJson.read((s) => s.secretKey).once()) ?? ''
+    const store = await storeJson.read().once()
     const mediaFolder = resolveFolder(
-      await storeJson.read(mediaFolderOf).once(),
+      store ? mediaFolderOf(store) : null,
       await sdk.getSharedVolumes(effects).once(),
     )
 
@@ -218,9 +219,11 @@ export const setFilenameFormat = sdk.Action.withInput(
                   user: 'paperless',
                   timeout: null,
                   env: {
-                    PAPERLESS_SECRET_KEY: secretKey,
+                    PAPERLESS_SECRET_KEY: store?.secretKey ?? '',
                     PAPERLESS_REDIS: `redis://127.0.0.1:${redisPort}`,
                     ...mediaEnv(mediaFolder),
+                    // Bulk rename must use the same time zone as live filename formatting.
+                    ...(store ? timeZoneEnv(store.timeZone) : {}),
                     ...(filenameFormat
                       ? { PAPERLESS_FILENAME_FORMAT: filenameFormat }
                       : {}),

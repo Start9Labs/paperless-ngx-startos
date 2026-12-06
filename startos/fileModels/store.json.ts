@@ -1,5 +1,6 @@
 import { FileHelper, type T, smtpShape, z } from '@start9labs/start-sdk'
 import { sdk } from '../sdk'
+import { isTimeZone } from '../timeZones'
 import {
   defaultConsumeLocation,
   defaultConsumeSubfolder,
@@ -8,6 +9,7 @@ import {
   newConsumeSubfolder,
   newExportSubfolder,
   type SavedFolder,
+  ocrLanguageCodes,
 } from '../utils'
 
 const shape = z.looseObject({
@@ -26,6 +28,7 @@ const shape = z.looseObject({
   filenameFormat: z.string().catch(''),
   consumeRecursive: z.boolean().catch(false),
   consumeSubdirsAsTags: z.boolean().catch(false),
+  consumePollingInterval: z.number().int().min(0).catch(0),
   storageSource: z
     .enum(['local', 'filebrowser', 'nextexplorer', 'volume'])
     .catch('local'),
@@ -37,6 +40,13 @@ const shape = z.looseObject({
   exportVolumeId: z.string().catch(''),
   exportVolumeSubfolder: z.string().catch(newExportSubfolder),
   smtp: smtpShape,
+  // The first language is the primary one.
+  ocrLanguages: z.array(z.enum(ocrLanguageCodes)).min(1).catch(['eng']),
+  timeZone: z.string().refine(isTimeZone).catch('UTC'),
+  dateOrder: z.enum(['DMY', 'MDY', 'YMD']).catch('DMY'),
+  // Empty is Paperless's default schedule; 'disable' turns the task off.
+  emailTaskCron: z.string().catch(''),
+  llmIndexTaskCron: z.string().catch(''),
 })
 
 export const storeJson = FileHelper.json(
