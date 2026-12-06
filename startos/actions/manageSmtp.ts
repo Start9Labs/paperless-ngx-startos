@@ -19,7 +19,7 @@ export const manageSmtp = sdk.Action.withInput(
     ),
     warning: null,
     allowedStatuses: 'any',
-    group: null,
+    group: i18n('Configuration'),
     visibility: 'enabled',
   }),
 

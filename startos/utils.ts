@@ -177,3 +177,32 @@ export const assertSeparateHubFolders = (
 
 // The NextExplorer location a path lives in: its first folder.
 export const locationOf = (path: string) => path.split('/')[0]
+
+// The Tesseract language packs the Paperless-ngx image ships.
+export const ocrLanguageCodes = ['eng', 'deu', 'fra', 'ita', 'spa'] as const
+export type OcrLanguage = (typeof ocrLanguageCodes)[number]
+
+export const timeZoneEnv = (timeZone: string) => ({
+  PAPERLESS_TIME_ZONE: timeZone,
+})
+
+// Unset polling and cron variables preserve Paperless's defaults.
+export const settingsEnvOf = (s: {
+  ocrLanguages: OcrLanguage[]
+  timeZone: string
+  dateOrder: string
+  consumePollingInterval: number
+  emailTaskCron: string
+  llmIndexTaskCron: string
+}): Record<string, string> => ({
+  PAPERLESS_OCR_LANGUAGE: s.ocrLanguages.join('+'),
+  ...timeZoneEnv(s.timeZone),
+  PAPERLESS_DATE_ORDER: s.dateOrder,
+  ...(s.consumePollingInterval > 0
+    ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: `${s.consumePollingInterval}` }
+    : {}),
+  ...(s.emailTaskCron ? { PAPERLESS_EMAIL_TASK_CRON: s.emailTaskCron } : {}),
+  ...(s.llmIndexTaskCron
+    ? { PAPERLESS_LLM_INDEX_TASK_CRON: s.llmIndexTaskCron }
+    : {}),
+})

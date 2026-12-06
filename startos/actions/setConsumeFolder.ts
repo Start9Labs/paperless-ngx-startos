@@ -77,6 +77,18 @@ export const inputSpec = InputSpec.of({
     ),
     default: false,
   }),
+  pollingInterval: Value.number({
+    name: i18n('Polling Interval'),
+    description: i18n(
+      'How often to scan the consume folder for new files. 0, the default, notices new files instantly. Set a value such as 30 only if files placed in the consume folder are not picked up.',
+    ),
+    default: 0,
+    required: true,
+    min: 0,
+    max: 3600,
+    integer: true,
+    units: i18n('seconds'),
+  }),
 })
 
 export const setConsumeFolder = sdk.Action.withInput(
@@ -89,7 +101,7 @@ export const setConsumeFolder = sdk.Action.withInput(
     ),
     warning: null,
     allowedStatuses: 'any',
-    group: null,
+    group: i18n('Configuration'),
     visibility: 'enabled',
   }),
 
@@ -101,6 +113,7 @@ export const setConsumeFolder = sdk.Action.withInput(
     return {
       recursive: store?.consumeRecursive ?? false,
       subdirsAsTags: store?.consumeSubdirsAsTags ?? false,
+      pollingInterval: store?.consumePollingInterval ?? 0,
       source:
         store?.consumeSource === 'filebrowser'
           ? {
@@ -120,6 +133,7 @@ export const setConsumeFolder = sdk.Action.withInput(
     const subfolderOptions = {
       consumeRecursive: input.recursive,
       consumeSubdirsAsTags: input.recursive && input.subdirsAsTags,
+      consumePollingInterval: input.pollingInterval,
     }
     const store = await storeJson.read().once()
     const mediaFolder = store ? mediaFolderOf(store) : null

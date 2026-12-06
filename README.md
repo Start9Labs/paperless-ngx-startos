@@ -89,10 +89,11 @@ One model, holding generated credentials and package settings.
 - **The Django secret key**, generated once at install. It signs sessions and is not rotatable — changing it invalidates every session and anything else derived from it.
 - **The admin password**, recorded so the package knows whether one has been set.
 - **The consume folder** — `consumeSource` (`local`, `filebrowser` or `nextexplorer`), `filebrowserSubfolder` and `nextexplorerLocation`. Read reactively by the daemon and by the dependency declaration, so changing them restarts the service with the right mounts and re-evaluates the dependency.
-- **The consume options** — `consumeRecursive` and `consumeSubdirsAsTags`, both off by default.
+- **The consume options** — `consumeRecursive` and `consumeSubdirsAsTags`, both off by default, and `consumePollingInterval`, `0` by default.
 - **Document storage** — `storageSource`, `storageFilebrowserSubfolder` and `storageNextexplorerLocation`, defaulting to local storage. Read reactively by the daemon and dependency declarations.
 - **The filename format** — `filenameFormat`, empty by default. When set, it is passed to Paperless as `PAPERLESS_FILENAME_FORMAT`; when empty the variable is not set and documents keep numbered names.
 - **Outgoing email** — `smtp`, the SDK's standard SMTP selection (`disabled`, `system` or `custom`), disabled by default. Read reactively by the daemon.
+- **Processing and schedules** — `ocrLanguages` (Tesseract codes, primary first; `['eng']` by default), `timeZone` (`UTC`), `dateOrder` (`DMY`), and `emailTaskCron` and `llmIndexTaskCron` (empty for Paperless's own schedule, `disable`, or a five-field cron expression). Read reactively by the daemon.
 
 Everything else Paperless needs is **passed as environment**, and two of those values are computed rather than fixed: the allowed CORS origins and the CSRF trusted origins are built from the interface's **current addresses**. StartOS terminates TLS in front of the application, so without those the browser's origin would not match what Django expects and **logins would be rejected as CSRF failures** — which presents as a wrong password rather than a proxy problem.
 
@@ -141,7 +142,7 @@ After that, the `critical` task asks for the admin password. Once set, the servi
 
 ## Actions
 
-Six actions.
+Seven. Configuration settings are grouped under **Configuration** and Check Document Integrity under **Maintenance**; Set Admin Password stands alone.
 
 ### Set Admin Password
 
@@ -164,6 +165,7 @@ Chooses where Paperless watches for new documents: the private `consume` subpath
 - **Runnable at any status.** Selecting FileBrowser Quantum before it is installed is accepted, but Paperless then fails to start, since the volume it mounts is missing; the dependency warning says why. Install FileBrowser Quantum, then start Paperless. StartOS reports a version mismatch if classic File Browser is installed instead.
 - **NextExplorer:** refused unless NextExplorer is installed. The action declares the dependency, then runs NextExplorer's `add-location` itself (`access: 'dependent'`), which creates the location or accepts one that already exists, and writes the store only once that succeeds. A name NextExplorer rejects leaves the previous choice in place.
 - **Subfolders (opt-in):** _Watch Subfolders_ sets `PAPERLESS_CONSUMER_RECURSIVE`; without it Paperless ignores everything inside a subfolder of the consume folder. _Subfolders as Tags_ additionally sets `PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS`, tagging each document with the names of the folders it came from, and has no effect unless the first is on. Both default off and are stored as `consumeRecursive` and `consumeSubdirsAsTags`.
+- **Polling Interval:** `0` (the default) leaves Paperless on filesystem notifications. A positive value, in whole seconds up to 3600, sets `PAPERLESS_CONSUMER_POLLING_INTERVAL` and Paperless scans the folder on that interval instead. Use it only when dropped files are not picked up. Stored as `consumePollingInterval`.
 - **Repeat safety:** the active folder is pre-filled. Switching away leaves files in place.
 
 ### Set Document Storage
@@ -200,6 +202,25 @@ Sets the server Paperless sends mail through — workflow Email actions, emailin
 - **Runnable at any status.**
 - **Fetching mail is separate.** Mail accounts that Paperless consumes from are configured in its own **Settings → Mail**; this action only sends.
 - **Email verification turns on with it.** Once a server is set, Paperless's account email verification defaults to `optional`, as upstream ships it.
+
+### Processing & Schedules
+
+Sets how Paperless reads documents and when two of its scheduled tasks run. One form in two sections.
+
+- **OCR & Localization:**
+  - _Primary OCR Language_ and _Additional OCR Languages_ become `PAPERLESS_OCR_LANGUAGE`, primary first, joined with `+`. The choices are the five Tesseract packs the upstream image ships: English, German, French, Italian and Spanish. `PAPERLESS_OCR_LANGUAGES`, which installs further packs with `apt-get` at every container start, is deliberately not offered.
+  - The primary language also picks Paperless's search and classifier stemming. A change makes the image's `document_index reindex --if-needed` rebuild the search index on the next start.
+  - An OCR language set on Paperless's own Configuration page overrides the OCR language, but not the search language.
+  - _Time Zone_ becomes `PAPERLESS_TIME_ZONE`. It is chosen as UTC or a region and then a city, from `startos/timeZones.ts`. That list is the image's `zone.tab`. Django refuses to start unless `/usr/share/zoneinfo/<name>` exists, and the image's tzdata has only current names (`Asia/Kolkata`, not `Asia/Calcutta`), so free text and `Intl`'s list are both unsafe. A stored name missing from the list falls back to UTC. Celery runs every scheduled task in this zone.
+  - _Date Order_ becomes `PAPERLESS_DATE_ORDER`: `DMY` (Paperless's default), `MDY` or `YMD`.
+- **Scheduled Tasks:**
+  - _Mail Fetch_ sets `PAPERLESS_EMAIL_TASK_CRON`. _AI Index Update_ sets `PAPERLESS_LLM_INDEX_TASK_CRON`.
+  - Each offers three choices. _Default_ leaves the variable unset: mail fetch then runs every 10 minutes at a minute offset derived from the secret key, and the AI index update runs daily at 02:10. _Disabled_ sets `disable`. _Custom schedule_ takes a five-field cron expression (minute, hour, day of month, month, day of week). The action uses the image's Celery to parse each custom schedule and check that it has a next run. If either schedule fails, the action saves none of the changes.
+  - Mail fetch reads only accounts set up in Paperless's own Settings → Mail. Sending mail is Configure SMTP.
+- **What it changes:** the processing and schedule keys in the store.
+- **Cost:** a restart.
+- **Runnable at any status.**
+- **Repeat safety:** the saved values are pre-filled, so submitting the form unchanged changes nothing.
 
 ### Check Document Integrity
 
@@ -256,7 +277,7 @@ Note that the intake and export folders are backed up along with everything else
 3. **The admin password can be reset but not chosen**, and only one account is managed here — further users are created in the interface.
 4. **The secret key is generated once and not rotatable.**
 5. **The task broker is private.** It cannot be shared, substituted, or reached from outside the service.
-6. **The timezone is fixed to UTC** and OCR is configured for English; other languages are set in Paperless's own settings.
+6. **OCR languages are limited to the five the image ships**: English, German, French, Italian and Spanish. Naming any other language on Paperless's own Configuration page needs Tesseract data this image does not include.
 7. **Backups include the intake and export folders**, not just the library.
 8. **The consume folder can be shared only through FileBrowser Quantum or NextExplorer**, and only one folder is watched, non-recursively unless Watch Subfolders is on. The document store (`media`) is shared only by moving it into one of those two services with Set Document Storage; it is never exposed read-only.
 9. **On x86_64 the CPU must support SSE4.2.** The document classifier crashes the worker on older CPUs.
@@ -284,7 +305,7 @@ dependency_mounts:
   filebrowser/data/<subfolder>: /mnt/filebrowser/<subfolder> # read-write, per folder, only while consumeSource or storageSource is filebrowser
   nextexplorer/data/<location>: /mnt/nextexplorer/<location> # read-write, per folder, only while consumeSource or storageSource is nextexplorer
 file_models:
-  - store.json # credentials, consume source/path/options, storage source/path, filenameFormat, smtp
+  - store.json # credentials, consume source/path/options, storage source/path, filenameFormat, smtp, OCR/time zone/date order, task schedules
 startos_managed_env_vars:
   - PAPERLESS_REDIS
   - PAPERLESS_PORT
@@ -292,13 +313,17 @@ startos_managed_env_vars:
   - PAPERLESS_ALLOWED_HOSTS
   - PAPERLESS_CORS_ALLOWED_HOSTS # computed from the interface's current addresses
   - PAPERLESS_CSRF_TRUSTED_ORIGINS # same — omit and logins 403 on CSRF
-  - PAPERLESS_TIME_ZONE
-  - PAPERLESS_OCR_LANGUAGE
+  - PAPERLESS_TIME_ZONE # timeZone, UTC by default
+  - PAPERLESS_OCR_LANGUAGE # ocrLanguages joined with +, eng by default
+  - PAPERLESS_DATE_ORDER # dateOrder, DMY by default
   - PAPERLESS_CONSUMPTION_DIR # /usr/src/paperless/consume, /mnt/filebrowser/<subfolder> or /mnt/nextexplorer/<location>
   - PAPERLESS_MEDIA_ROOT # only while document storage is external
   - PAPERLESS_CONSUMER_RECURSIVE # only while consumeRecursive is true
   - PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS # only while both consume options are true
   - PAPERLESS_FILENAME_FORMAT # only while filenameFormat is non-empty
+  - PAPERLESS_CONSUMER_POLLING_INTERVAL # only while consumePollingInterval > 0
+  - PAPERLESS_EMAIL_TASK_CRON # only while emailTaskCron is non-empty ('disable' or cron)
+  - PAPERLESS_LLM_INDEX_TASK_CRON # only while llmIndexTaskCron is non-empty ('disable' or cron)
   - PAPERLESS_EMAIL_HOST / _PORT / _FROM / _HOST_USER / _HOST_PASSWORD # only while smtp is system or custom
   - PAPERLESS_EMAIL_USE_SSL | PAPERLESS_EMAIL_USE_TLS # TLS -> USE_SSL, STARTTLS -> USE_TLS
   - USERMAP_UID
@@ -314,6 +339,7 @@ actions:
   - set-document-storage # only-stopped; moves the media root to the selected folder
   - set-filename-format # only-stopped; renames stored documents via document_renamer, then writes the store
   - manage-smtp # writes the store; the daemon restarts with PAPERLESS_EMAIL_* set
+  - set-processing # writes the store; the daemon restarts with OCR/time zone/date order/task cron env
   - check-integrity # only-stopped; read-only document_sanity_checker
 tasks:
   - { action: set-admin-password, severity: critical } # reactive
