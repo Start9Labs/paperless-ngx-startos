@@ -76,7 +76,7 @@ export const exportDocuments = sdk.Action.withInput(
       'The export includes private documents and account data, including unencrypted email credentials if configured in Paperless-ngx. Use a dedicated folder that only trusted people and services can access.',
     ),
     allowedStatuses: 'any',
-    group: null,
+    group: i18n('Maintenance'),
     visibility: 'enabled',
   }),
 

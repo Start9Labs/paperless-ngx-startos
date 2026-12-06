@@ -43,7 +43,7 @@ export const reconnectDocumentStorage = sdk.Action.withInput(
         'Use a shared-volume backup that matches the Paperless-ngx backup. Run Check Document Integrity afterward to verify every document.',
       ),
       allowedStatuses: 'only-stopped',
-      group: null,
+      group: i18n('Configuration'),
       visibility: needsReconnect(folder, grants) ? 'enabled' : 'hidden',
     }
   },
