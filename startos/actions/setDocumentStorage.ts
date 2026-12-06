@@ -219,7 +219,7 @@ export const setDocumentStorage = sdk.Action.withInput(
                   'Document storage updated and existing documents moved, but the previous Local folder could not be emptied. Contact support before switching back to Local.',
                 )
               : i18n(
-                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Empty it before choosing it again.',
+                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Anyone with access to it in FileBrowser Quantum or NextExplorer can still read the copies there, so empty it, and do so before choosing it again.',
                 )
             : i18n('Document storage updated.'),
       result: null,
@@ -234,10 +234,14 @@ media_entries() (
 )
 `
 
-const copyScript = `${mediaEntriesFn}
-src=$1 dst=$2
+const checkDestinationScript = `${mediaEntriesFn}
+dst=$1
 dst_entries=$(media_entries "$dst") || exit 1
 [ -z "$dst_entries" ] || { echo occupied; exit 0; }
+`
+
+const copyScript = `${checkDestinationScript}
+src=$2
 cp -R --preserve=timestamps "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
 chown -hR 1000:1000 "$dst" 2>/dev/null || true
 `
@@ -262,18 +266,20 @@ async function moveMediaRoot(
         const sourceProblem = await directoryProblem(sub, src)
         if (sourceProblem) throw new Error(sourceProblem)
       }
-      const hasEntries = async (path: string) => {
-        const { stdout } = await sub.execFail(
-          ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', path],
-          { timeout: null },
-        )
-        return stdout.length !== 0
-      }
-      const hasMedia = await hasEntries(src)
-      // An empty move can save an uninstalled FileBrowser dependency.
-      if (!hasMedia && to?.source !== 'volume') return 'none'
+      const { stdout: entries } = await sub.execFail(
+        ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', src],
+        { timeout: null },
+      )
+      const hasMedia = entries.length > 0
+      // Quantum inherits classic File Browser's data volume on a flavor switch.
       if (to?.source === 'filebrowser') {
-        await requireFilebrowserCopyTarget(effects)
+        if (hasMedia) {
+          await requireFilebrowserCopyTarget(effects)
+        } else if (
+          !(await sdk.getInstalledPackages(effects)).includes('filebrowser')
+        ) {
+          return 'none'
+        }
       }
       const mounted =
         to?.source === 'volume' &&
@@ -282,18 +288,18 @@ async function moveMediaRoot(
       if (to && !mounted) await sub.mount(hubFolderMounts(to))
       const targetProblem = await prepareVolumeFolder(sub, to)
       if (targetProblem) throw new Error(targetProblem)
-      const copy = hasMedia
-        ? await sub.execFail(['sh', '-c', copyScript, 'sh', src, dst], {
-            timeout: null,
-          })
-        : null
-      const occupied = copy
-        ? copy.stdout.toString().trim() === 'occupied'
-        : await hasEntries(dst)
-      if (occupied) {
-        throw new Error(i18n('The new document folder must be empty.'))
+      const command = hasMedia
+        ? ['sh', '-c', copyScript, 'sh', dst, src]
+        : ['sh', '-c', checkDestinationScript, 'sh', dst]
+      const { stdout } = await sub.execFail(command, { timeout: null })
+      if (stdout.toString().trim() === 'occupied') {
+        throw new Error(
+          i18n(
+            'The new document folder already holds files. Choose an empty folder.',
+          ),
+        )
       }
-      if (!copy) return 'none'
+      if (!hasMedia) return 'none'
       await writeStore()
       try {
         await sub.execFail(['find', src, '-mindepth', '1', '-delete'], {

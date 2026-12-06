@@ -1,7 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.5.1:4',
+  version: '3.5.1:5',
   releaseNotes: {
     en_US: `Adds support for StartOS shared volumes; requires StartOS 0.4.3. Every volume you grant Paperless-ngx appears under /mnt/volumes, read-only or writable as granted. Set Consume Folder and Set Document Storage can now use a folder on a shared volume, and the new Export Documents action writes a Paperless-ngx export to its own export folder or to a shared volume. Documents on a shared volume are not in the Paperless-ngx backup. A new Shared Volumes health check names the volumes that mounted and any that were offline.`,
     es_ES: `Añade compatibilidad con los volúmenes compartidos de StartOS; requiere StartOS 0.4.3. Cada volumen que concedas a Paperless-ngx aparece en /mnt/volumes, de solo lectura o con escritura según el acceso concedido. Establecer carpeta de consumo y Establecer almacenamiento de documentos ahora pueden usar una carpeta de un volumen compartido, y la nueva acción Exportar documentos escribe una exportación de Paperless-ngx en su propia carpeta de exportación o en un volumen compartido. Los documentos de un volumen compartido no están en la copia de seguridad de Paperless-ngx. Una nueva comprobación de salud, Volúmenes compartidos, indica qué volúmenes se montaron y cuáles no estaban disponibles.`,
