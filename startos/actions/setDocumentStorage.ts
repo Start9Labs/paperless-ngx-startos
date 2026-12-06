@@ -188,7 +188,7 @@ export const setDocumentStorage = sdk.Action.withInput(
                   'Document storage updated and existing documents moved, but the previous Local folder could not be emptied. Contact support before switching back to Local.',
                 )
               : i18n(
-                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Empty it before choosing it again.',
+                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Anyone with access to it in FileBrowser Quantum or NextExplorer can still read the copies there, so empty it, and do so before choosing it again.',
                 )
             : i18n('Document storage updated.'),
       result: null,
@@ -226,12 +226,31 @@ async function moveMediaRoot(
     hubMounts(from),
     'set-document-storage',
     async (sub) => {
-      // A FileBrowser choice without a copy may declare a missing dependency.
-      const { stdout: entries } = await sub.execFail(
-        ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', src],
-        { timeout: null },
-      )
-      if (entries.length === 0) return 'none'
+      const hasEntries = async (root: string) =>
+        (
+          await sub.execFail(
+            ['sh', '-c', `${mediaEntriesFn}media_entries "$1"`, 'sh', root],
+            { timeout: null },
+          )
+        ).stdout.length > 0
+      if (!(await hasEntries(src))) {
+        // A FileBrowser choice without a copy may declare a missing dependency.
+        if (
+          to?.source === 'filebrowser' &&
+          !(await sdk.getInstalledPackages(effects)).includes('filebrowser')
+        ) {
+          return 'none'
+        }
+        if (to) await sub.mount(hubFolderMounts(to))
+        if (await hasEntries(dst)) {
+          throw new Error(
+            i18n(
+              'The new document folder already holds files. Choose an empty folder.',
+            ),
+          )
+        }
+        return 'none'
+      }
       if (to?.source === 'filebrowser') {
         await requireFilebrowserCopyTarget(effects)
       }

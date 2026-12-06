@@ -30,8 +30,8 @@ By default Paperless-ngx keeps its documents on its own volume, and its backup i
 
 - The documents are then backed up with FileBrowser Quantum or NextExplorer, not with Paperless-ngx, and a restore needs both from around the same time.
 - Install or update FileBrowser Quantum before moving documents to it. If there is nothing to move, you can choose FileBrowser Quantum before installing it; StartOS shows any dependency error. NextExplorer must be installed before you can choose it.
-- Existing documents move into the new folder, which must be empty. Leave room for a second copy. Switching back to Local moves documents back the same way. If the current folder cannot be read, make it available again before switching.
-- If the action says it could not empty the previous folder, Paperless-ngx is already using the new folder. If the previous folder was in FileBrowser Quantum or NextExplorer, empty only that folder before choosing it again. If it was Local, contact support before switching back.
+- The new folder must be empty, even when there are no documents yet. Existing documents move into it. Leave room for a second copy. Switching back to Local moves documents back the same way. If the current folder cannot be read, make it available again before switching.
+- If the action says it could not empty the previous folder, Paperless-ngx is already using the new folder. If the previous folder was in FileBrowser Quantum or NextExplorer, the copies left there stay readable to anyone with access to it, so empty that folder, and only that folder, before choosing it again. If it was Local, contact support before switching back.
 - The consume folder and document folder must be separate and not nested on the same service. The actions reject overlapping folders.
 - Uninstalling or wiping that service deletes your documents. Review its dependents before you uninstall.
 - Use a folder nobody else writes to: anyone who can reach it can rename or delete files out from under Paperless-ngx. Leave `documents/thumbnails` and `media.lock` alone.
