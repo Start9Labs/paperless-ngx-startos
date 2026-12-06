@@ -219,7 +219,7 @@ export const setDocumentStorage = sdk.Action.withInput(
                   'Document storage updated and existing documents moved, but the previous Local folder could not be emptied. Contact support before switching back to Local.',
                 )
               : i18n(
-                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Anyone with access to it in FileBrowser Quantum or NextExplorer can still read the copies there, so empty it, and do so before choosing it again.',
+                  'Document storage updated and existing documents moved, but the previous folder could not be emptied. Anyone with access to that folder can still read the copies. Empty only that folder before choosing it again.',
                 )
             : i18n('Document storage updated.'),
       result: null,
