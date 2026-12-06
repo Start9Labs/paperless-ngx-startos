@@ -13,11 +13,7 @@ export const manifest = setupManifest({
   volumes: ['main'],
   images: {
     paperless: {
-      source: {
-        dockerBuild: {
-          buildArgs: { IMAGE: 'ghcr.io/paperless-ngx/paperless-ngx:3.5.1' },
-        },
-      },
+      source: { dockerTag: 'ghcr.io/paperless-ngx/paperless-ngx:3.5.1' },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
     },

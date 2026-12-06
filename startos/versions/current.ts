@@ -1,7 +1,7 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.5.1:5',
+  version: '3.5.1:6',
   releaseNotes: {
     en_US: `New Processing & Schedules action: choose the OCR languages, time zone and date order, and when Paperless-ngx fetches mail and updates its AI index. Set Consume Folder gains a Polling Interval for consume folders whose new files are not picked up. Configuration actions are now grouped under Configuration, and Check Document Integrity under Maintenance. Set Document Storage refuses a FileBrowser Quantum or NextExplorer folder that already holds files, even before Paperless-ngx has any documents. When the previous folder cannot be emptied after a move, the result warns that its copies are still readable there.`,
     es_ES: `Nueva acción Procesamiento y programación: elige los idiomas de OCR, la zona horaria y el orden de fecha, y cuándo Paperless-ngx recoge el correo y actualiza su índice de IA. Establecer carpeta de consumo añade un intervalo de sondeo para carpetas de consumo cuyos archivos nuevos no se recogen. Las acciones de configuración se agrupan ahora en Configuración, y Comprobar integridad de los documentos en Mantenimiento. Establecer almacenamiento de documentos rechaza una carpeta de FileBrowser Quantum o NextExplorer que ya contiene archivos, incluso antes de que Paperless-ngx tenga documentos. Si la carpeta anterior no se puede vaciar tras un traslado, el resultado advierte de que sus copias siguen siendo legibles allí.`,
