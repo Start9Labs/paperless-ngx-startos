@@ -35,25 +35,25 @@ export const srcDir = '/usr/src/paperless/src'
 // writable, so manage.py refuses to run in a container missing any of them.
 export const paperlessMounts = sdk.Mounts.of()
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'data',
     mountpoint: dataMountpoint,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'media',
     mountpoint: mediaMountpoint,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'consume',
     mountpoint: consumeMountpoint,
     readonly: false,
   })
   .mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: 'export',
     mountpoint: exportMountpoint,
     readonly: false,
