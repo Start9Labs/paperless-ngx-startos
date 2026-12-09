@@ -240,9 +240,16 @@ dst_entries=$(media_entries "$dst") || exit 1
 [ -z "$dst_entries" ] || { echo occupied; exit 0; }
 `
 
+// Writable CIFS shares can reject explicit timestamps.
 const copyScript = `${checkDestinationScript}
 src=$2
-cp -R --preserve=timestamps "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
+probe=$(mktemp -- "$dst/.paperless-copy.XXXXXXXXXX") || exit 1
+set --
+if touch -h -r "$src" -- "$probe" 2>/dev/null; then
+  set -- --preserve=timestamps
+fi
+rm -- "$probe" || exit 1
+cp -R "$@" -- "$src"/. "$dst"/ || { find "$dst" -mindepth 1 -delete; exit 1; }
 chown -hR 1000:1000 "$dst" 2>/dev/null || true
 `
 
