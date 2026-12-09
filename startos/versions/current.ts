@@ -1,13 +1,33 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.5.1:6',
+  version: '3.5.1:7',
   releaseNotes: {
-    en_US: `New Processing & Schedules action: choose the OCR languages, time zone and date order, and when Paperless-ngx fetches mail and updates its AI index. Set Consume Folder gains a Polling Interval for consume folders whose new files are not picked up. Configuration actions are now grouped under Configuration, and Check Document Integrity under Maintenance. Set Document Storage refuses a FileBrowser Quantum or NextExplorer folder that already holds files, even before Paperless-ngx has any documents. When the previous folder cannot be emptied after a move, the result warns that its copies are still readable there.`,
-    es_ES: `Nueva acción Procesamiento y programación: elige los idiomas de OCR, la zona horaria y el orden de fecha, y cuándo Paperless-ngx recoge el correo y actualiza su índice de IA. Establecer carpeta de consumo añade un intervalo de sondeo para carpetas de consumo cuyos archivos nuevos no se recogen. Las acciones de configuración se agrupan ahora en Configuración, y Comprobar integridad de los documentos en Mantenimiento. Establecer almacenamiento de documentos rechaza una carpeta de FileBrowser Quantum o NextExplorer que ya contiene archivos, incluso antes de que Paperless-ngx tenga documentos. Si la carpeta anterior no se puede vaciar tras un traslado, el resultado advierte de que sus copias siguen siendo legibles allí.`,
-    de_DE: `Neue Aktion „Verarbeitung und Zeitpläne“: Wähle OCR-Sprachen, Zeitzone und Datumsreihenfolge sowie, wann Paperless-ngx E-Mails abruft und seinen KI-Index aktualisiert. „Konsum-Ordner festlegen“ erhält ein Abfrageintervall für Konsum-Ordner, deren neue Dateien nicht übernommen werden. Konfigurationsaktionen sind jetzt unter „Konfiguration“ gruppiert, „Dokumentintegrität prüfen“ unter „Wartung“. „Dokumentenspeicher festlegen“ lehnt einen Ordner in FileBrowser Quantum oder NextExplorer ab, der bereits Dateien enthält, auch wenn Paperless-ngx noch keine Dokumente hat. Kann der vorherige Ordner nach einem Umzug nicht geleert werden, weist das Ergebnis darauf hin, dass die Kopien dort weiterhin lesbar sind.`,
-    pl_PL: `Nowa akcja Przetwarzanie i harmonogramy: wybierz języki OCR, strefę czasową i kolejność daty oraz kiedy Paperless-ngx pobiera pocztę i aktualizuje indeks AI. Ustaw folder konsumpcji ma teraz interwał sprawdzania dla folderów, z których nowe pliki nie są pobierane. Akcje konfiguracyjne są teraz zgrupowane w sekcji Konfiguracja, a Sprawdź integralność dokumentów w sekcji Konserwacja. Ustaw przechowywanie dokumentów odrzuca folder w FileBrowser Quantum lub NextExplorer, który zawiera już pliki, nawet zanim Paperless-ngx ma jakiekolwiek dokumenty. Jeśli po przeniesieniu nie da się opróżnić poprzedniego folderu, wynik ostrzega, że kopie są tam nadal czytelne.`,
-    fr_FR: `Nouvelle action Traitement et planifications : choisissez les langues d’OCR, le fuseau horaire et l’ordre des dates, ainsi que le moment où Paperless-ngx relève le courrier et met à jour son index d’IA. Définir le dossier de consommation propose un intervalle d’interrogation pour les dossiers dont les nouveaux fichiers ne sont pas pris en compte. Les actions de configuration sont désormais regroupées sous Configuration, et Vérifier l’intégrité des documents sous Maintenance. Définir le stockage des documents refuse un dossier de FileBrowser Quantum ou NextExplorer qui contient déjà des fichiers, même avant que Paperless-ngx n’ait de documents. Si l’ancien dossier ne peut pas être vidé après un déplacement, le résultat avertit que ses copies y restent lisibles.`,
+    en_US: `Paperless-ngx can use StartOS shared volumes for intake and document storage.
+
+- **Export Documents** writes to Paperless-ngx's own export folder or a shared volume.
+- **Shared Volumes** shows which volumes mounted and which were unavailable. **Reconnect Document Storage** links the document folder on a restored volume.
+- A Paperless-ngx backup does not include shared volumes. Back up any shared volume holding documents separately.`,
+    es_ES: `Paperless-ngx puede usar volúmenes compartidos de StartOS para recibir y almacenar documentos.
+
+- **Exportar documentos** guarda la exportación en la carpeta de exportación de Paperless-ngx o en un volumen compartido.
+- **Volúmenes compartidos** indica qué volúmenes se montaron y cuáles no estaban disponibles. **Volver a conectar el almacenamiento de documentos** vincula la carpeta de documentos de un volumen restaurado.
+- La copia de seguridad de Paperless-ngx no incluye los volúmenes compartidos. Haz una copia de seguridad por separado de los volúmenes compartidos que contengan documentos.`,
+    de_DE: `Paperless-ngx kann geteilte StartOS-Volumes für den Konsum-Ordner und den Dokumentenspeicher nutzen.
+
+- **Dokumente exportieren** speichert den Export im eigenen Exportordner von Paperless-ngx oder auf einem geteilten Volume.
+- **Geteilte Volumes** zeigt, welche Volumes eingebunden wurden und welche nicht verfügbar waren. **Dokumentenspeicher wiederverbinden** verbindet den Dokumentenordner auf einem wiederhergestellten Volume.
+- Die Sicherung von Paperless-ngx enthält keine geteilten Volumes. Sichere geteilte Volumes mit Dokumenten separat.`,
+    pl_PL: `Paperless-ngx może używać współdzielonych woluminów StartOS do pobierania i przechowywania dokumentów.
+
+- **Eksportuj dokumenty** zapisuje eksport we własnym folderze eksportu Paperless-ngx lub na woluminie współdzielonym.
+- **Woluminy współdzielone** pokazują, które woluminy zostały zamontowane, a które były niedostępne. **Podłącz ponownie magazyn dokumentów** przyłącza folder dokumentów na przywróconym woluminie.
+- Kopia zapasowa Paperless-ngx nie obejmuje woluminów współdzielonych. Twórz osobne kopie zapasowe woluminów współdzielonych zawierających dokumenty.`,
+    fr_FR: `Paperless-ngx peut utiliser des volumes partagés de StartOS pour le dossier de consommation et le stockage des documents.
+
+- **Exporter les documents** écrit l’export dans le dossier d’exportation de Paperless-ngx ou sur un volume partagé.
+- **Volumes partagés** indique quels volumes ont été montés et lesquels étaient indisponibles. **Reconnecter le stockage des documents** rattache le dossier des documents sur un volume restauré.
+- La sauvegarde de Paperless-ngx n’inclut pas les volumes partagés. Sauvegardez séparément les volumes partagés qui contiennent des documents.`,
   },
   migrations: {
     up: async () => {},

@@ -18,6 +18,8 @@ This package wraps the official [Paperless-ngx](https://github.com/paperless-ngx
 
 - Bump `images.paperless.source.dockerTag` in `startos/manifest/index.ts` to `ghcr.io/paperless-ngx/paperless-ngx:<new version>` (drop the leading `v` from the release tag).
 - Review the [upstream changelog](https://docs.paperless-ngx.com/changelog/) for new or renamed environment variables that affect `startos/main.ts`.
+- Check that Paperless-ngx still records document files relative to its media root (`Document.filename` and `archive_filename` in `src/documents/models.py`). Following a shared volume's rename, and moving the document store, rely on it.
+- Check that `document_exporter` still takes `--no-progress-bar` and `--delete`, and review its deletion scope and exported credentials against the action warning.
 - Check that `startos/timeZones.ts` still matches the image's `zone.tab`, and update it if a zone was added, renamed or removed. A stored zone the list no longer holds falls back to UTC.
 
   ```sh

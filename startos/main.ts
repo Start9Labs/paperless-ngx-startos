@@ -6,14 +6,22 @@ import { sdk } from './sdk'
 import {
   consumeFolderOf,
   consumeMountpoint,
+  defaultSharedConsumePollingInterval,
+  folderProblem,
   HubFolder,
   hubMounts,
   hubPath,
   mediaEnv,
   mediaFolderOf,
+  MountedVolume,
+  prepareVolumeFolder,
   redisPort,
+  resolveFolder,
+  sharedVolumePath,
+  sharedVolumesMountpoint,
   settingsEnvOf,
   uiPort,
+  volumeFolderProblem,
 } from './utils'
 
 export const uiUrls = (host: utils.FilledHost | null) => {
@@ -25,8 +33,9 @@ export const uiUrls = (host: utils.FilledHost | null) => {
   return iface ? iface.addressInfo.format('urlstring') : []
 }
 
-export function paperlessDaemons(
-  effects: T.Effects,
+function addPaperlessDaemons(
+  daemons: ReturnType<typeof sharedVolumeChecks>,
+  appSub: ReturnType<typeof sdk.SubContainer.of>,
   {
     secretKey,
     trustedOrigins,
@@ -34,6 +43,7 @@ export function paperlessDaemons(
     mediaFolder,
     consumeRecursive,
     consumeSubdirsAsTags,
+    consumePollingInterval,
     filenameFormat,
     emailEnv,
     settingsEnv,
@@ -44,12 +54,20 @@ export function paperlessDaemons(
     mediaFolder: HubFolder
     consumeRecursive: boolean
     consumeSubdirsAsTags: boolean
+    consumePollingInterval: number
     filenameFormat: string
     emailEnv: Record<string, string>
     settingsEnv: Record<string, string>
   },
 ) {
-  return sdk.Daemons.of(effects)
+  const { effects } = daemons
+  // SMB uploads do not reliably generate local filesystem events.
+  const pollingInterval =
+    consumePollingInterval ||
+    (consumeFolder?.source === 'volume'
+      ? defaultSharedConsumePollingInterval
+      : 0)
+  return daemons
     .addDaemon('redis', {
       subcontainer: sdk.SubContainer.of(
         effects,
@@ -81,12 +99,7 @@ export function paperlessDaemons(
       requires: [],
     })
     .addDaemon('paperless', {
-      subcontainer: sdk.SubContainer.of(
-        effects,
-        { imageId: 'paperless' },
-        hubMounts(consumeFolder, mediaFolder),
-        'paperless-app',
-      ),
+      subcontainer: appSub,
       exec: {
         command: sdk.useEntrypoint(),
         runAsInit: true,
@@ -101,6 +114,9 @@ export function paperlessDaemons(
             ? hubPath(consumeFolder)
             : consumeMountpoint,
           ...mediaEnv(mediaFolder),
+          ...(pollingInterval > 0
+            ? { PAPERLESS_CONSUMER_POLLING_INTERVAL: String(pollingInterval) }
+            : {}),
           ...(consumeRecursive ? { PAPERLESS_CONSUMER_RECURSIVE: 'true' } : {}),
           ...(consumeRecursive && consumeSubdirsAsTags
             ? { PAPERLESS_CONSUMER_SUBDIRS_AS_TAGS: 'true' }
@@ -136,6 +152,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
       mediaFolder: mediaFolderOf(s),
       consumeRecursive: s.consumeRecursive,
       consumeSubdirsAsTags: s.consumeSubdirsAsTags,
+      consumePollingInterval: s.consumePollingInterval,
       filenameFormat: s.filenameFormat,
       smtp: s.smtp,
       settingsEnv: settingsEnvOf(s),
@@ -144,7 +161,63 @@ export const main = sdk.setupMain(async ({ effects }) => {
   if (!options?.secretKey) {
     throw new Error('store.json is missing the generated secret key')
   }
-  const { smtp, ...rest } = options
+  const { smtp, consumeFolder, mediaFolder, ...rest } = options
+
+  // Granting, revoking, renaming or changing a volume's access restarts main.
+  const grants = await sdk.getSharedVolumes(effects).const()
+  const hubFolders = [consumeFolder, mediaFolder].map((f) =>
+    f?.source === 'volume' ? null : f,
+  )
+  const appSub = sdk.SubContainer.of(
+    effects,
+    { imageId: 'paperless' },
+    hubMounts(...hubFolders),
+    'paperless-app',
+  )
+  const volumes: MountedVolume[] = []
+  for (const grant of grants) {
+    const outcome = await appSub.tryMountSharedVolume({
+      id: grant.id,
+      mountpoint: sharedVolumePath(grant.name),
+      readonly: grant.readonly,
+    })
+    volumes.push({ ...grant, mounted: outcome.kind === 'mounted' })
+  }
+
+  const mediaMountProblem = folderProblem(mediaFolder, volumes)
+  const media = mediaMountProblem ? null : resolveFolder(mediaFolder, grants)
+  const mediaProblem =
+    mediaMountProblem ?? (await volumeFolderProblem(appSub, media))
+  const consumeMountProblem = mediaProblem
+    ? null
+    : folderProblem(consumeFolder, volumes)
+  const consume =
+    mediaProblem || consumeMountProblem
+      ? null
+      : resolveFolder(consumeFolder, grants)
+  const consumeProblem =
+    consumeMountProblem ?? (await prepareVolumeFolder(appSub, consume))
+  const daemons = sharedVolumeChecks(effects, volumes, consumeProblem)
+
+  // Never start Paperless against a replacement for its unavailable document folder.
+  if (mediaProblem) {
+    return daemons.addHealthCheck('document-storage', {
+      ready: {
+        display: i18n('Document Storage'),
+        gracePeriod: 0,
+        trigger: sdk.trigger.onceTrigger,
+        fn: () => ({
+          result: 'failure',
+          message: i18n(
+            'Paperless-ngx is not running because it cannot use the folder holding your documents. ${problem}',
+            { problem: mediaProblem },
+          ),
+        }),
+      },
+      requires: [],
+    })
+  }
+
   let mail: T.SmtpValue | null = null
   if (smtp.selection === 'system') {
     mail = await sdk.getSystemSmtp(effects).const()
@@ -161,8 +234,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
       security: security.selection,
     }
   }
-  return paperlessDaemons(effects, {
+  return addPaperlessDaemons(daemons, appSub, {
     ...rest,
+    consumeFolder: consumeProblem ? null : consume,
+    mediaFolder: media,
     emailEnv: mail
       ? {
           PAPERLESS_EMAIL_HOST: mail.host,
@@ -180,3 +255,47 @@ export const main = sdk.setupMain(async ({ effects }) => {
     ).join(','),
   })
 })
+
+function sharedVolumeChecks(
+  effects: T.Effects,
+  volumes: MountedVolume[],
+  consumeProblem: string | null,
+) {
+  return sdk.Daemons.of(effects).addHealthCheck('shared-volumes', () => {
+    if (!volumes.length && !consumeProblem) return null
+    const names = (mounted: boolean) =>
+      volumes
+        .filter((v) => v.mounted === mounted)
+        .map((v) => v.name)
+        .join(', ')
+    const mounted = names(true)
+    const offline = names(false)
+    const message = [
+      mounted &&
+        i18n('Available under ${path}: ${names}.', {
+          path: sharedVolumesMountpoint,
+          names: mounted,
+        }),
+      offline && i18n('Not available: ${names}.', { names: offline }),
+      consumeProblem &&
+        i18n(
+          'Consume folder: ${problem} Watching the private consume folder instead.',
+          { problem: consumeProblem },
+        ),
+    ]
+      .filter(Boolean)
+      .join(' ')
+    return {
+      ready: {
+        display: i18n('Shared Volumes'),
+        gracePeriod: 0,
+        trigger: sdk.trigger.onceTrigger,
+        fn: () => ({
+          result: offline || consumeProblem ? 'failure' : 'success',
+          message,
+        }),
+      },
+      requires: [],
+    }
+  })
+}
