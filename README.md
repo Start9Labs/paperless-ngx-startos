@@ -291,7 +291,7 @@ The application waits for the broker, so a failing broker shows as the applicati
 
 ## Backups and Restore
 
-The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. That is all four subpaths: the database, the stored documents, whatever is sitting in the intake folder, and the exports.
+The `main` volume is copied — all four subpaths: the database, the stored documents, whatever is sitting in the intake folder, and the exports. The search index (`data/index/`) and the logs (`data/log/`) are left out; on its first start after a restore, Paperless-ngx sees the index is missing and rebuilds it from the database (`document_index reindex --if-needed`).
 
 **With local document storage, this is the whole library.** With external storage, back up the hub too: the metadata stays here but the live documents do not.
 
