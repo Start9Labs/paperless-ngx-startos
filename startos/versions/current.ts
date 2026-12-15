@@ -1,48 +1,43 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.6.0:0',
+  version: '3.6.1:0',
   releaseNotes: {
-    en_US: `Updated Paperless-ngx to 3.6.0.
+    en_US: `Updated Paperless-ngx to 3.6.1.
 
-- New: OCR templates, a Croatian translation, in-app release notes, and a simpler way to manage private tags
-- Fix: mail rules that produced several processed-mail entries per message, and consume-folder files reusing an earlier file's name
-- Security: cached values are signed, and the API token limit no longer trusts client-supplied forwarding headers
-- The first start after the update rebuilds the search index. The web interface opens once it finishes, which can take a while for a large library.
+- Fix: documents whose text contains NUL characters can now be stored, and a missing search index folder is recreated and shown in the system status
+- Fix: a large custom app logo no longer fails with a server error, and a bulk selection with invalid filters is rejected instead of selecting every document
+- Security: document permissions are rechecked when a download bundle is rebuilt, and Django is updated with security fixes
 
-[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.0)`,
-    es_ES: `Paperless-ngx actualizado a 3.6.0.
+[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
+    es_ES: `Paperless-ngx actualizado a 3.6.1.
 
-- Nuevo: plantillas de OCR, traducción al croata, notas de versión dentro de la aplicación y una forma más sencilla de gestionar etiquetas privadas
-- Corrección: reglas de correo que generaban varias entradas de correo procesado por mensaje, y archivos de la carpeta de consumo que reutilizaban el nombre de uno anterior
-- Seguridad: los valores en caché van firmados y el límite de tokens de la API ya no confía en cabeceras de reenvío enviadas por el cliente
-- El primer inicio tras la actualización reconstruye el índice de búsqueda. La interfaz web se abre cuando termina, lo que puede llevar un tiempo con una biblioteca grande.
+- Corrección: ya se pueden guardar documentos cuyo texto contiene caracteres NUL, y una carpeta del índice de búsqueda que falta se vuelve a crear y se muestra en el estado del sistema
+- Corrección: un logotipo personalizado grande ya no provoca un error del servidor, y una selección masiva con filtros no válidos se rechaza en lugar de seleccionar todos los documentos
+- Seguridad: los permisos de los documentos se vuelven a comprobar al reconstruir un paquete de descarga, y Django se actualiza con correcciones de seguridad
 
-[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.0)`,
-    de_DE: `Paperless-ngx auf 3.6.0 aktualisiert.
+[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
+    de_DE: `Paperless-ngx auf 3.6.1 aktualisiert.
 
-- Neu: OCR-Vorlagen, eine kroatische Übersetzung, Versionshinweise in der App und eine einfachere Verwaltung privater Tags
-- Behoben: E-Mail-Regeln, die pro Nachricht mehrere Einträge für verarbeitete E-Mails erzeugten, sowie Dateien im Konsum-Ordner, die den Namen einer früheren Datei wiederverwenden
-- Sicherheit: Zwischengespeicherte Werte werden signiert, und das API-Token-Limit vertraut keinen vom Client gesendeten Weiterleitungs-Headern mehr
-- Der erste Start nach dem Update baut den Suchindex neu auf. Die Weboberfläche öffnet sich, sobald das abgeschlossen ist, was bei einer großen Bibliothek eine Weile dauern kann.
+- Behoben: Dokumente, deren Text NUL-Zeichen enthält, lassen sich jetzt speichern, und ein fehlender Suchindex-Ordner wird neu angelegt und im Systemstatus angezeigt
+- Behoben: Ein großes eigenes App-Logo führt nicht mehr zu einem Serverfehler, und eine Massenauswahl mit ungültigen Filtern wird abgelehnt, statt alle Dokumente auszuwählen
+- Sicherheit: Dokumentberechtigungen werden beim Neuerstellen eines Download-Pakets erneut geprüft, und Django wurde mit Sicherheitskorrekturen aktualisiert
 
-[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.0)`,
-    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.0.
+[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
+    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.1.
 
-- Nowość: szablony OCR, tłumaczenie chorwackie, informacje o wydaniu w aplikacji i prostsze zarządzanie prywatnymi tagami
-- Poprawka: reguły poczty tworzące kilka wpisów przetworzonej poczty dla jednej wiadomości oraz pliki w folderze konsumpcji używające nazwy wcześniejszego pliku
-- Bezpieczeństwo: wartości w pamięci podręcznej są podpisywane, a limit tokenów API nie ufa już nagłówkom przekierowania wysyłanym przez klienta
-- Pierwsze uruchomienie po aktualizacji przebudowuje indeks wyszukiwania. Interfejs WWW otwiera się po jego zakończeniu, co przy dużej bibliotece może chwilę potrwać.
+- Poprawka: można już zapisywać dokumenty, których tekst zawiera znaki NUL, a brakujący folder indeksu wyszukiwania jest tworzony ponownie i pokazywany w stanie systemu
+- Poprawka: duże własne logo aplikacji nie powoduje już błędu serwera, a zaznaczenie zbiorcze z nieprawidłowymi filtrami jest odrzucane zamiast zaznaczać wszystkie dokumenty
+- Bezpieczeństwo: uprawnienia do dokumentów są ponownie sprawdzane przy przebudowie paczki do pobrania, a Django zaktualizowano o poprawki bezpieczeństwa
 
-[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.0)`,
-    fr_FR: `Paperless-ngx mis à jour vers 3.6.0.
+[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
+    fr_FR: `Paperless-ngx mis à jour vers 3.6.1.
 
-- Nouveau : modèles d’OCR, traduction croate, notes de version dans l’application et gestion simplifiée des étiquettes privées
-- Correction : règles de courrier qui créaient plusieurs entrées de courrier traité par message, et fichiers du dossier de consommation réutilisant le nom d’un fichier précédent
-- Sécurité : les valeurs en cache sont signées, et la limite de jetons de l’API ne fait plus confiance aux en-têtes de transfert envoyés par le client
-- Le premier démarrage après la mise à jour reconstruit l’index de recherche. L’interface web s’ouvre une fois l’opération terminée, ce qui peut prendre un moment pour une grande bibliothèque.
+- Correction : les documents dont le texte contient des caractères NUL peuvent désormais être enregistrés, et un dossier d’index de recherche manquant est recréé et signalé dans l’état du système
+- Correction : un grand logo d’application personnalisé ne provoque plus d’erreur serveur, et une sélection groupée avec des filtres invalides est refusée au lieu de sélectionner tous les documents
+- Sécurité : les permissions des documents sont revérifiées lors de la reconstruction d’un lot de téléchargement, et Django est mis à jour avec des correctifs de sécurité
 
-[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.0)`,
+[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
   },
   migrations: {
     up: async () => {},
