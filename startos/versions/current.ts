@@ -1,43 +1,48 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.6.1:0',
+  version: '3.6.2:0',
   releaseNotes: {
-    en_US: `Updated Paperless-ngx to 3.6.1.
+    en_US: `Updated Paperless-ngx to 3.6.2.
 
-- Fix: documents whose text contains NUL characters can now be stored, and a missing search index folder is recreated and shown in the system status
-- Fix: a large custom app logo no longer fails with a server error, and a bulk selection with invalid filters is rejected instead of selecting every document
-- Security: document permissions are rechecked when a download bundle is rebuilt, and Django is updated with security fixes
+- Fix: viewing notes now requires the global view-note permission, and notes no longer show stale content
+- Fix: workflow filters ignore deleted custom fields, and the search index records the page count of a document's latest version
+- Fix: emailing an archived document sends it as a PDF, and malformed saved view display fields are rejected
+- Faster workflow matching and custom field lookups
 
-[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
-    es_ES: `Paperless-ngx actualizado a 3.6.1.
+[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
+    es_ES: `Paperless-ngx actualizado a 3.6.2.
 
-- Corrección: ya se pueden guardar documentos cuyo texto contiene caracteres NUL, y una carpeta del índice de búsqueda que falta se vuelve a crear y se muestra en el estado del sistema
-- Corrección: un logotipo personalizado grande ya no provoca un error del servidor, y una selección masiva con filtros no válidos se rechaza en lugar de seleccionar todos los documentos
-- Seguridad: los permisos de los documentos se vuelven a comprobar al reconstruir un paquete de descarga, y Django se actualiza con correcciones de seguridad
+- Corrección: ver notas ahora requiere el permiso global de ver notas, y las notas ya no muestran contenido desactualizado
+- Corrección: los filtros de flujos de trabajo ignoran los campos personalizados eliminados, y el índice de búsqueda registra el número de páginas de la última versión de un documento
+- Corrección: enviar por correo un documento archivado lo envía como PDF, y se rechazan los campos de visualización de vistas guardadas mal formados
+- Coincidencia de flujos de trabajo y búsqueda de campos personalizados más rápidas
 
-[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
-    de_DE: `Paperless-ngx auf 3.6.1 aktualisiert.
+[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
+    de_DE: `Paperless-ngx auf 3.6.2 aktualisiert.
 
-- Behoben: Dokumente, deren Text NUL-Zeichen enthält, lassen sich jetzt speichern, und ein fehlender Suchindex-Ordner wird neu angelegt und im Systemstatus angezeigt
-- Behoben: Ein großes eigenes App-Logo führt nicht mehr zu einem Serverfehler, und eine Massenauswahl mit ungültigen Filtern wird abgelehnt, statt alle Dokumente auszuwählen
-- Sicherheit: Dokumentberechtigungen werden beim Neuerstellen eines Download-Pakets erneut geprüft, und Django wurde mit Sicherheitskorrekturen aktualisiert
+- Behoben: Das Anzeigen von Notizen erfordert jetzt die globale Berechtigung zum Anzeigen von Notizen, und Notizen zeigen keine veralteten Inhalte mehr
+- Behoben: Workflow-Filter ignorieren gelöschte benutzerdefinierte Felder, und der Suchindex erfasst die Seitenzahl der neuesten Version eines Dokuments
+- Behoben: Ein archiviertes Dokument wird per E-Mail als PDF versendet, und fehlerhafte Anzeigefelder gespeicherter Ansichten werden abgelehnt
+- Schnellerer Workflow-Abgleich und schnellere Abfragen benutzerdefinierter Felder
 
-[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
-    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.1.
+[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
+    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.2.
 
-- Poprawka: można już zapisywać dokumenty, których tekst zawiera znaki NUL, a brakujący folder indeksu wyszukiwania jest tworzony ponownie i pokazywany w stanie systemu
-- Poprawka: duże własne logo aplikacji nie powoduje już błędu serwera, a zaznaczenie zbiorcze z nieprawidłowymi filtrami jest odrzucane zamiast zaznaczać wszystkie dokumenty
-- Bezpieczeństwo: uprawnienia do dokumentów są ponownie sprawdzane przy przebudowie paczki do pobrania, a Django zaktualizowano o poprawki bezpieczeństwa
+- Poprawka: wyświetlanie notatek wymaga teraz globalnego uprawnienia do przeglądania notatek, a notatki nie pokazują już nieaktualnej treści
+- Poprawka: filtry przepływów pracy pomijają usunięte pola niestandardowe, a indeks wyszukiwania zapisuje liczbę stron najnowszej wersji dokumentu
+- Poprawka: wysyłanie e-mailem zarchiwizowanego dokumentu wysyła go jako PDF, a nieprawidłowe pola wyświetlania zapisanych widoków są odrzucane
+- Szybsze dopasowywanie przepływów pracy i wyszukiwanie pól niestandardowych
 
-[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
-    fr_FR: `Paperless-ngx mis à jour vers 3.6.1.
+[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
+    fr_FR: `Paperless-ngx mis à jour vers 3.6.2.
 
-- Correction : les documents dont le texte contient des caractères NUL peuvent désormais être enregistrés, et un dossier d’index de recherche manquant est recréé et signalé dans l’état du système
-- Correction : un grand logo d’application personnalisé ne provoque plus d’erreur serveur, et une sélection groupée avec des filtres invalides est refusée au lieu de sélectionner tous les documents
-- Sécurité : les permissions des documents sont revérifiées lors de la reconstruction d’un lot de téléchargement, et Django est mis à jour avec des correctifs de sécurité
+- Correction : l’affichage des notes exige désormais la permission globale de voir les notes, et les notes n’affichent plus de contenu obsolète
+- Correction : les filtres de workflows ignorent les champs personnalisés supprimés, et l’index de recherche enregistre le nombre de pages de la dernière version d’un document
+- Correction : l’envoi par e-mail d’un document archivé l’envoie au format PDF, et les champs d’affichage mal formés des vues enregistrées sont refusés
+- Correspondance des workflows et recherche des champs personnalisés plus rapides
 
-[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.1)`,
+[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
   },
   migrations: {
     up: async () => {},
