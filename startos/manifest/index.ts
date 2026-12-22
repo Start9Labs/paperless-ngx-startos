@@ -14,7 +14,7 @@ export const manifest = setupManifest({
   sharedVolumes: true,
   images: {
     paperless: {
-      source: { dockerTag: 'ghcr.io/paperless-ngx/paperless-ngx:3.6.2' },
+      source: { dockerTag: 'ghcr.io/paperless-ngx/paperless-ngx:3.6.3' },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
     },
