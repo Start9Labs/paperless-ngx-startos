@@ -1,48 +1,48 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '3.6.2:0',
+  version: '3.6.3:0',
   releaseNotes: {
-    en_US: `Updated Paperless-ngx to 3.6.2.
+    en_US: `Updated Paperless-ngx to 3.6.3.
 
-- Fix: viewing notes now requires the global view-note permission, and notes no longer show stale content
-- Fix: workflow filters ignore deleted custom fields, and the search index records the page count of a document's latest version
-- Fix: emailing an archived document sends it as a PDF, and malformed saved view display fields are rejected
-- Faster workflow matching and custom field lookups
+- Fix: separator-joined search terms now require every part to match
+- Fix: mail fetching skips items without a UID and handles nul characters in email subjects
+- Fix: changing a workflow template's owner disables it, and toggling it requires ownership
+- Fix: modals no longer double-submit, and global hotkeys are ignored while a modal is open
 
-[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
-    es_ES: `Paperless-ngx actualizado a 3.6.2.
+[Full release notes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)`,
+    es_ES: `Paperless-ngx actualizado a 3.6.3.
 
-- Corrección: ver notas ahora requiere el permiso global de ver notas, y las notas ya no muestran contenido desactualizado
-- Corrección: los filtros de flujos de trabajo ignoran los campos personalizados eliminados, y el índice de búsqueda registra el número de páginas de la última versión de un documento
-- Corrección: enviar por correo un documento archivado lo envía como PDF, y se rechazan los campos de visualización de vistas guardadas mal formados
-- Coincidencia de flujos de trabajo y búsqueda de campos personalizados más rápidas
+- Corrección: los términos de búsqueda unidos por separadores ahora exigen que coincidan todas sus partes
+- Corrección: la obtención de correo omite los elementos sin UID y maneja caracteres nulos en los asuntos
+- Corrección: cambiar el propietario de una plantilla de flujo de trabajo la desactiva, y activarla o desactivarla requiere ser su propietario
+- Corrección: los modales ya no se envían dos veces, y los atajos globales se ignoran mientras hay un modal abierto
 
-[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
-    de_DE: `Paperless-ngx auf 3.6.2 aktualisiert.
+[Notas de versión completas](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)`,
+    de_DE: `Paperless-ngx auf 3.6.3 aktualisiert.
 
-- Behoben: Das Anzeigen von Notizen erfordert jetzt die globale Berechtigung zum Anzeigen von Notizen, und Notizen zeigen keine veralteten Inhalte mehr
-- Behoben: Workflow-Filter ignorieren gelöschte benutzerdefinierte Felder, und der Suchindex erfasst die Seitenzahl der neuesten Version eines Dokuments
-- Behoben: Ein archiviertes Dokument wird per E-Mail als PDF versendet, und fehlerhafte Anzeigefelder gespeicherter Ansichten werden abgelehnt
-- Schnellerer Workflow-Abgleich und schnellere Abfragen benutzerdefinierter Felder
+- Behoben: Durch Trennzeichen verbundene Suchbegriffe erfordern jetzt, dass alle Teile übereinstimmen
+- Behoben: Der E-Mail-Abruf überspringt Einträge ohne UID und verarbeitet Nullzeichen in Betreffzeilen
+- Behoben: Ein Besitzerwechsel deaktiviert eine Workflow-Vorlage, und nur der Besitzer kann sie aktivieren oder deaktivieren
+- Behoben: Dialoge werden nicht mehr doppelt abgeschickt, und globale Tastenkürzel werden bei geöffnetem Dialog ignoriert
 
-[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
-    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.2.
+[Vollständige Versionshinweise](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)`,
+    pl_PL: `Zaktualizowano Paperless-ngx do wersji 3.6.3.
 
-- Poprawka: wyświetlanie notatek wymaga teraz globalnego uprawnienia do przeglądania notatek, a notatki nie pokazują już nieaktualnej treści
-- Poprawka: filtry przepływów pracy pomijają usunięte pola niestandardowe, a indeks wyszukiwania zapisuje liczbę stron najnowszej wersji dokumentu
-- Poprawka: wysyłanie e-mailem zarchiwizowanego dokumentu wysyła go jako PDF, a nieprawidłowe pola wyświetlania zapisanych widoków są odrzucane
-- Szybsze dopasowywanie przepływów pracy i wyszukiwanie pól niestandardowych
+- Poprawka: wyszukiwane terminy połączone separatorami wymagają teraz dopasowania każdej części
+- Poprawka: pobieranie poczty pomija elementy bez UID i obsługuje znaki null w tematach wiadomości
+- Poprawka: zmiana właściciela szablonu przepływu pracy wyłącza go, a jego włączanie i wyłączanie wymaga bycia właścicielem
+- Poprawka: okna modalne nie są już wysyłane dwukrotnie, a globalne skróty klawiszowe są ignorowane przy otwartym oknie modalnym
 
-[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
-    fr_FR: `Paperless-ngx mis à jour vers 3.6.2.
+[Pełne informacje o wydaniu](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)`,
+    fr_FR: `Paperless-ngx mis à jour vers 3.6.3.
 
-- Correction : l’affichage des notes exige désormais la permission globale de voir les notes, et les notes n’affichent plus de contenu obsolète
-- Correction : les filtres de workflows ignorent les champs personnalisés supprimés, et l’index de recherche enregistre le nombre de pages de la dernière version d’un document
-- Correction : l’envoi par e-mail d’un document archivé l’envoie au format PDF, et les champs d’affichage mal formés des vues enregistrées sont refusés
-- Correspondance des workflows et recherche des champs personnalisés plus rapides
+- Correction : les termes de recherche reliés par des séparateurs exigent désormais la correspondance de chaque partie
+- Correction : la récupération des e-mails ignore les éléments sans UID et gère les caractères nuls dans les objets
+- Correction : changer le propriétaire d’un modèle de workflow le désactive, et seul le propriétaire peut l’activer ou le désactiver
+- Correction : les fenêtres modales ne sont plus soumises deux fois, et les raccourcis globaux sont ignorés lorsqu’une fenêtre modale est ouverte
 
-[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.2)`,
+[Notes de version complètes](https://github.com/paperless-ngx/paperless-ngx/releases/tag/v3.6.3)`,
   },
   migrations: {
     up: async () => {},
